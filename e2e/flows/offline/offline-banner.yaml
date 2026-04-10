@@ -1,0 +1,44 @@
+appId: com.dueit.app
+---
+# Offline banner — verify offline indicator and task creation while offline
+- runFlow: ../auth/login.yaml
+
+# Toggle airplane mode to simulate offline
+- toggleAirplaneMode
+
+# Verify offline banner appears
+- assertVisible:
+    id: "offline-banner"
+    timeout: 5000
+
+# Create a task while offline (should queue in MMKV)
+- tapOn:
+    id: "tab-create"
+
+- tapOn:
+    id: "create-title-input"
+- inputText: "Queued task offline"
+
+- tapOn:
+    id: "create-submit-button"
+
+# Verify task appears in list (optimistic)
+- tapOn:
+    id: "tab-tasks"
+
+- assertVisible:
+    text: "Queued task offline"
+    timeout: 3000
+
+# Restore connectivity
+- toggleAirplaneMode
+
+# Verify offline banner disappears
+- assertNotVisible:
+    id: "offline-banner"
+    timeout: 10000
+
+# Verify task still visible after sync
+- assertVisible:
+    text: "Queued task offline"
+    timeout: 5000

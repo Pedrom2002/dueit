@@ -1,0 +1,51 @@
+appId: com.dueit.app
+---
+# Extended stats — verify stats screens and data display
+- runFlow: ../auth/login.yaml
+
+# Navigate to stats via more tab
+- tapOn:
+    id: "tab-more"
+
+- tapOn:
+    id: "more-stats"
+
+- assertVisible:
+    id: "stats-screen"
+    timeout: 3000
+
+# Verify stats sections are visible
+- assertVisible:
+    id: "stats-period-selector"
+
+# Check weekly view
+- tapOn: "Week"
+
+- assertVisible:
+    id: "stats-chart"
+    timeout: 2000
+
+# Check monthly view
+- tapOn: "Month"
+
+- assertVisible:
+    id: "stats-chart"
+    timeout: 2000
+
+# Verify partner comparison section
+- scrollUntilVisible:
+    element:
+      id: "stats-partner-comparison"
+    direction: DOWN
+
+# Verify streak section
+- scrollUntilVisible:
+    element:
+      id: "stats-streak-section"
+    direction: DOWN
+
+# Verify badge grid
+- scrollUntilVisible:
+    element:
+      id: "stats-badges"
+    direction: DOWN

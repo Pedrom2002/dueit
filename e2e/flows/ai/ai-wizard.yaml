@@ -1,0 +1,32 @@
+appId: com.dueit.app
+---
+- runFlow: ../auth/login.yaml
+
+- tapOn:
+    id: "tab-create"
+
+- tapOn:
+    id: "create-ai-wizard-button"
+
+- assertVisible:
+    id: "ai-wizard-screen"
+    timeout: 5000
+
+- tapOn:
+    id: "ai-chat-input"
+- inputText: "Help me organize cleaning the house weekly"
+
+- tapOn:
+    id: "ai-send-button"
+
+- assertVisible:
+    id: "ai-response-card"
+    timeout: 10000
+
+# Accept AI-generated tasks
+- tapOn:
+    id: "ai-accept-tasks-button"
+
+- assertVisible:
+    id: "tab-tasks"
+    timeout: 5000

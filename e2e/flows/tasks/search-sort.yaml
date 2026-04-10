@@ -1,0 +1,51 @@
+appId: com.dueit.app
+---
+# Search and sort tasks
+- runFlow: quick-add.yaml
+
+# Navigate to tasks tab
+- tapOn:
+    id: "tab-tasks"
+
+# Tap search bar
+- tapOn:
+    id: "tasks-search"
+
+# Type search query
+- inputText: "Buy"
+
+# Verify filtered results show matching task
+- assertVisible:
+    text: "Buy milk"
+    timeout: 2000
+
+# Clear search
+- clearText
+
+# Verify all tasks visible again
+- assertVisible:
+    text: "Buy milk"
+
+# Open sort selector
+- tapOn:
+    id: "tasks-sort-button"
+
+# Select sort by priority
+- tapOn:
+    id: "sort-priority"
+
+# Verify sort applied (sort selector closes)
+- assertNotVisible:
+    id: "sort-priority"
+    timeout: 2000
+
+# Change sort to due date
+- tapOn:
+    id: "tasks-sort-button"
+
+- tapOn:
+    id: "sort-due-date"
+
+- assertNotVisible:
+    id: "sort-due-date"
+    timeout: 2000

@@ -1,0 +1,21 @@
+appId: com.dueit.app
+---
+- runFlow: ../auth/login.yaml
+
+- tapOn:
+    id: "tab-create"
+
+- tapOn:
+    id: "create-title-input"
+- inputText: "Clean the kitchen"
+
+- tapOn:
+    id: "create-description-input"
+- inputText: "Wash dishes and wipe counters"
+
+- tapOn:
+    id: "create-submit-button"
+
+- assertVisible:
+    id: "tab-tasks"
+    timeout: 3000

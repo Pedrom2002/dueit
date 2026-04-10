@@ -1,0 +1,31 @@
+appId: com.dueit.app
+---
+- runFlow: ../auth/login.yaml
+
+- tapOn:
+    id: "tab-more"
+
+- tapOn:
+    id: "more-shopping-list"
+
+- tapOn:
+    id: "shopping-add-button"
+
+- tapOn:
+    id: "shopping-name-input"
+- inputText: "Milk"
+
+- tapOn:
+    id: "shopping-save-button"
+
+- assertVisible:
+    text: "Milk"
+    timeout: 3000
+
+# Mark item as purchased
+- tapOn:
+    text: "Milk"
+
+- assertVisible:
+    id: "shopping-item-checked"
+    timeout: 2000

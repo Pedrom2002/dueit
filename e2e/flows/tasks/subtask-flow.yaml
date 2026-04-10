@@ -1,0 +1,58 @@
+appId: com.dueit.app
+---
+# Subtask creation and completion flow
+- runFlow: ../auth/login.yaml
+
+# Create a task with subtasks via create screen
+- tapOn:
+    id: "tab-create"
+
+- tapOn:
+    id: "create-title-input"
+- inputText: "Deep clean bathroom"
+
+# Open subtask section
+- tapOn:
+    id: "create-add-subtask-button"
+
+# Add first subtask
+- tapOn:
+    id: "subtask-title-input"
+- inputText: "Scrub tiles"
+
+- tapOn:
+    id: "subtask-add-button"
+
+# Add second subtask
+- tapOn:
+    id: "subtask-title-input"
+- inputText: "Clean mirror"
+
+- tapOn:
+    id: "subtask-add-button"
+
+# Submit task
+- tapOn:
+    id: "create-submit-button"
+
+- assertVisible:
+    id: "tab-tasks"
+    timeout: 3000
+
+# Navigate to tasks and open the task
+- tapOn:
+    id: "tab-tasks"
+- tapOn: "Deep clean bathroom"
+
+# Verify subtasks are visible in detail
+- assertVisible: "Scrub tiles"
+- assertVisible: "Clean mirror"
+
+# Complete first subtask
+- tapOn:
+    id: "subtask-checkbox-0"
+
+# Verify progress updated
+- assertVisible:
+    id: "subtask-progress"
+    timeout: 2000

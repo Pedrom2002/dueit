@@ -1,0 +1,34 @@
+appId: com.dueit.app
+---
+# Login and create a task first
+- runFlow: quick-add.yaml
+
+# Navigate to today tab to see the task
+- tapOn:
+    id: "tab-today"
+
+- assertVisible: "Buy milk"
+
+# Complete the task via checkbox
+- tapOn:
+    id: "task-checkbox"
+
+# Verify celebration overlay appears
+- assertVisible:
+    text: "✅"
+    timeout: 3000
+
+# Wait for celebration to dismiss
+- extendedWaitUntil:
+    notVisible: "✅"
+    timeout: 5000
+
+# Navigate to stats to verify XP was awarded
+- tapOn:
+    id: "tab-stats"
+    timeout: 3000
+
+# Verify stats screen loads with XP info
+- assertVisible:
+    id: "stats-xp-display"
+    timeout: 3000

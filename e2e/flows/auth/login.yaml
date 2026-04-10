@@ -1,0 +1,21 @@
+appId: com.dueit.app
+---
+- launchApp:
+    clearState: true
+
+- assertVisible: "Dueit"
+
+- tapOn:
+    id: "auth-email-input"
+- inputText: "test@example.com"
+
+- tapOn:
+    id: "auth-password-input"
+- inputText: "Test1234!"
+
+- tapOn:
+    id: "auth-submit-button"
+
+- assertVisible:
+    id: "tab-today"
+    timeout: 5000

@@ -1,0 +1,15 @@
+appId: com.dueit.app
+---
+- runFlow: ../auth/login.yaml
+
+- tapOn:
+    id: "tab-tasks"
+
+- tapOn:
+    id: "quick-add-input"
+- inputText: "Buy milk"
+
+- tapOn:
+    id: "quick-add-submit"
+
+- assertVisible: "Buy milk"

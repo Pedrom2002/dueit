@@ -1,0 +1,56 @@
+appId: com.dueit.app
+---
+# Calendar — navigate and create an event
+- runFlow: ../auth/login.yaml
+
+- tapOn:
+    id: "tab-more"
+
+- tapOn:
+    id: "more-calendar"
+
+- assertVisible:
+    id: "calendar-screen"
+    timeout: 3000
+
+# Verify month header is visible
+- assertVisible:
+    id: "calendar-month-header"
+
+# Navigate to next month
+- tapOn:
+    id: "calendar-next-month"
+
+# Navigate back
+- tapOn:
+    id: "calendar-prev-month"
+
+# Create a new event via FAB
+- tapOn:
+    id: "calendar-add-event-button"
+
+- assertVisible:
+    id: "event-create-screen"
+    timeout: 3000
+
+# Fill event form
+- tapOn:
+    id: "event-title-input"
+- inputText: "Date night"
+
+- tapOn:
+    id: "event-description-input"
+- inputText: "Dinner at the Italian place"
+
+# Pick a color
+- tapOn:
+    id: "event-color-0"
+
+# Submit event
+- tapOn:
+    id: "event-create-button"
+
+# Verify event appears on calendar
+- assertVisible:
+    text: "Date night"
+    timeout: 3000

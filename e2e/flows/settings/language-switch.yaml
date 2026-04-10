@@ -1,0 +1,38 @@
+appId: com.dueit.app
+---
+# Language switching — toggle language and verify UI updates
+- runFlow: ../auth/login.yaml
+
+# Navigate to account settings
+- tapOn:
+    id: "tab-account"
+
+- assertVisible:
+    id: "account-screen"
+    timeout: 3000
+
+# Tap language setting
+- tapOn:
+    id: "setting-language"
+
+# Switch to Portuguese
+- tapOn: "Português"
+
+# Verify UI switched to Portuguese
+- assertVisible:
+    text: "Hoje"
+    timeout: 3000
+
+# Go back to settings and switch back to English
+- tapOn:
+    id: "tab-account"
+
+- tapOn:
+    id: "setting-language"
+
+- tapOn: "English"
+
+# Verify UI switched back to English
+- assertVisible:
+    text: "Today"
+    timeout: 3000

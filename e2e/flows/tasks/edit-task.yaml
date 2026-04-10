@@ -1,0 +1,22 @@
+appId: com.dueit.app
+---
+- runFlow: quick-add.yaml
+
+# Tap on task to open detail
+- tapOn: "Buy milk"
+
+# Tap edit button
+- tapOn:
+    id: "task-edit-button"
+
+# Modify title
+- tapOn:
+    id: "edit-title-input"
+- clearText
+- inputText: "Buy groceries"
+
+# Save changes
+- tapOn:
+    id: "edit-save-button"
+
+- assertVisible: "Buy groceries"

@@ -1,0 +1,36 @@
+appId: com.dueit.app
+---
+# GDPR data export — navigate to account and trigger data export
+- runFlow: ../auth/login.yaml
+
+# Navigate to account
+- tapOn:
+    id: "tab-account"
+
+- assertVisible:
+    id: "account-screen"
+    timeout: 3000
+
+# Scroll to GDPR section
+- scrollUntilVisible:
+    element:
+      id: "account-export-data"
+    direction: DOWN
+
+# Tap export data
+- tapOn:
+    id: "account-export-data"
+
+# Verify export confirmation dialog
+- assertVisible:
+    id: "export-dialog"
+    timeout: 3000
+
+# Confirm export
+- tapOn:
+    id: "export-confirm-button"
+
+# Verify success toast
+- assertVisible:
+    text: "exported"
+    timeout: 10000

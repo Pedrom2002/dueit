@@ -1,0 +1,27 @@
+appId: com.dueit.app
+---
+- runFlow: ../auth/login.yaml
+
+# Navigate to account tab
+- tapOn:
+    id: "tab-account"
+
+# Verify profile information is visible
+- assertVisible:
+    id: "account-screen"
+    timeout: 3000
+
+# Verify user email is displayed
+- assertVisible: "test@example.com"
+
+# Toggle theme
+- tapOn: "Theme"
+- assertVisible: "Light"
+
+# Toggle back
+- tapOn: "Theme"
+- assertVisible: "Dark"
+
+# Toggle once more to system
+- tapOn: "Theme"
+- assertVisible: "System"

@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Dueit",
+    "slug": "dueit-app",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/ff06475b-f926-43cc-b59b-d0e68d11c6b3"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#F8FAFC",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "package": "com.dueit.app"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.dueit.app"
+    }
+  }
+}

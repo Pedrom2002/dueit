@@ -1,0 +1,33 @@
+appId: com.dueit.app
+---
+- launchApp:
+    clearState: true
+
+- tapOn: "Register"
+
+# Fill name
+- tapOn:
+    id: "auth-name-input"
+- inputText: "Duplicate User"
+
+# Use an email that already exists in the system
+- tapOn:
+    id: "auth-email-input"
+- inputText: "test@example.com"
+
+# Fill a valid password
+- tapOn:
+    id: "auth-password-input"
+- inputText: "Test1234!"
+
+- tapOn:
+    id: "auth-submit-button"
+
+# Verify server error for duplicate email
+- assertVisible:
+    text: "This email is already registered."
+    timeout: 5000
+
+# Verify we stay on the register screen
+- assertNotVisible:
+    id: "tab-today"

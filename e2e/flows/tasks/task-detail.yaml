@@ -1,0 +1,35 @@
+appId: com.dueit.app
+---
+# Task Detail View — open a task, verify metadata, and navigate back
+- runFlow: quick-add.yaml
+
+# Tap on task to open detail screen
+- tapOn: "Buy milk"
+
+# Verify detail screen elements
+- assertVisible:
+    id: "task-detail-screen"
+    timeout: 3000
+
+# Verify task title is displayed
+- assertVisible: "Buy milk"
+
+# Verify status badge is visible
+- assertVisible:
+    id: "task-status-badge"
+
+# Verify action buttons are present
+- assertVisible:
+    id: "task-edit-button"
+
+- assertVisible:
+    id: "task-delete-button"
+
+# Navigate back
+- tapOn:
+    id: "task-back-button"
+
+# Verify we're back on the task list
+- assertVisible:
+    id: "tab-tasks"
+    timeout: 3000

@@ -1,0 +1,13 @@
+appId: com.dueit.app
+---
+- runFlow: quick-add.yaml
+
+# Swipe left on the task to delete it
+- swipe:
+    id: "task-card"
+    direction: LEFT
+    duration: 500
+
+- assertNotVisible:
+    text: "Buy milk"
+    timeout: 3000

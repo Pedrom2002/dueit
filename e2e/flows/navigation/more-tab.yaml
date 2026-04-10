@@ -1,0 +1,55 @@
+appId: com.dueit.app
+---
+# More tab — verify all navigation items are accessible
+- runFlow: ../auth/login.yaml
+
+# Navigate to More tab
+- tapOn:
+    id: "tab-more"
+
+- assertVisible:
+    id: "more-screen"
+    timeout: 3000
+
+# Verify all menu items are visible
+- assertVisible:
+    id: "more-calendar"
+
+- assertVisible:
+    id: "more-shopping-list"
+
+- assertVisible:
+    id: "more-notes"
+
+- assertVisible:
+    id: "more-stats"
+
+# Navigate to shopping and back
+- tapOn:
+    id: "more-shopping-list"
+
+- assertVisible:
+    id: "shopping-screen"
+    timeout: 3000
+
+- tapOn:
+    id: "back-button"
+
+# Navigate to notes and back
+- tapOn:
+    id: "more-notes"
+
+- assertVisible:
+    id: "notes-screen"
+    timeout: 3000
+
+- tapOn:
+    id: "back-button"
+
+# Navigate to calendar and back
+- tapOn:
+    id: "more-calendar"
+
+- assertVisible:
+    id: "calendar-screen"
+    timeout: 3000

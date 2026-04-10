@@ -1,0 +1,44 @@
+appId: com.dueit.app
+---
+# Register a fresh user to reach the pairing screen
+- launchApp:
+    clearState: true
+
+- tapOn: "Register"
+
+- tapOn:
+    id: "auth-name-input"
+- inputText: "Pairing Tester"
+
+- tapOn:
+    id: "auth-email-input"
+- inputText: "pairtest@example.com"
+
+- tapOn:
+    id: "auth-password-input"
+- inputText: "Test1234!"
+
+- tapOn:
+    id: "auth-submit-button"
+
+# Wait for onboarding/pairing screen
+- assertVisible:
+    text: "Join a space"
+    timeout: 5000
+
+# Tap join space
+- tapOn:
+    text: "Join a space"
+
+# Enter an invalid invite code (wrong format/non-existent)
+- tapOn:
+    id: "pairing-code-input"
+- inputText: "INVALIDCODE!"
+
+- tapOn:
+    id: "pairing-join-button"
+
+# Verify error message for invalid code
+- assertVisible:
+    text: "Invalid or expired code"
+    timeout: 5000

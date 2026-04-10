@@ -1,0 +1,52 @@
+appId: com.dueit.app
+---
+# Dark mode — toggle theme and verify visual state persists
+- runFlow: ../auth/login.yaml
+
+# Navigate to account
+- tapOn:
+    id: "tab-account"
+
+- assertVisible:
+    id: "account-screen"
+    timeout: 3000
+
+# Switch to dark mode
+- tapOn:
+    id: "setting-theme"
+
+# Cycle through: Light → Dark
+- assertVisible: "Dark"
+
+# Verify dark mode applied (background changes)
+- tapOn:
+    id: "tab-today"
+
+# Verify home screen renders in dark mode (no crash)
+- assertVisible:
+    id: "today-screen"
+    timeout: 3000
+
+# Go back to settings
+- tapOn:
+    id: "tab-account"
+
+# Switch to System
+- tapOn:
+    id: "setting-theme"
+
+- assertVisible: "System"
+
+# Switch back to Light
+- tapOn:
+    id: "setting-theme"
+
+- assertVisible: "Light"
+
+# Verify light mode restored
+- tapOn:
+    id: "tab-today"
+
+- assertVisible:
+    id: "today-screen"
+    timeout: 3000

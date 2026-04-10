@@ -1,0 +1,18 @@
+appId: com.dueit.app
+---
+- runFlow: login.yaml
+
+- tapOn:
+    id: "tab-account"
+
+- scrollUntilVisible:
+    element:
+      id: "logout-button"
+    direction: DOWN
+
+- tapOn:
+    id: "logout-button"
+
+- assertVisible:
+    id: "auth-email-input"
+    timeout: 3000

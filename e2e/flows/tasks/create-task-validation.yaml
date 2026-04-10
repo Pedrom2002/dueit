@@ -1,0 +1,21 @@
+appId: com.dueit.app
+---
+- runFlow: ../auth/login.yaml
+
+# Navigate to create tab
+- tapOn:
+    id: "tab-create"
+
+# Leave title empty, tap submit
+- tapOn:
+    id: "create-submit-button"
+
+# Verify title required validation error
+- assertVisible:
+    text: "Title is required"
+    timeout: 3000
+
+# Verify we stay on the create screen (not navigated to tasks)
+- assertNotVisible:
+    id: "tab-tasks"
+    timeout: 1000

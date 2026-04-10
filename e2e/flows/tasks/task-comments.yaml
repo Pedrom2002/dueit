@@ -1,0 +1,35 @@
+appId: com.dueit.app
+---
+# Task comments — add and verify a comment on a task
+- runFlow: quick-add.yaml
+
+# Open task detail
+- tapOn: "Buy milk"
+
+- assertVisible:
+    id: "task-detail-screen"
+    timeout: 3000
+
+# Scroll down to comments section
+- scrollUntilVisible:
+    element:
+      id: "comments-section"
+    direction: DOWN
+
+# Type a comment
+- tapOn:
+    id: "comment-input"
+- inputText: "Don't forget the oat milk!"
+
+# Send comment
+- tapOn:
+    id: "comment-send-button"
+
+# Verify comment appears
+- assertVisible:
+    text: "Don't forget the oat milk!"
+    timeout: 3000
+
+# Verify comment count updated
+- assertVisible:
+    id: "comment-count"

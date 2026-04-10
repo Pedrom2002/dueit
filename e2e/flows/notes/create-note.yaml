@@ -1,0 +1,27 @@
+appId: com.dueit.app
+---
+- runFlow: ../auth/login.yaml
+
+- tapOn:
+    id: "tab-more"
+
+- tapOn:
+    id: "more-notes"
+
+- tapOn:
+    id: "notes-add-button"
+
+- tapOn:
+    id: "note-title-input"
+- inputText: "Grocery ideas"
+
+- tapOn:
+    id: "note-body-input"
+- inputText: "Buy organic vegetables and fruits for the week"
+
+- tapOn:
+    id: "note-save-button"
+
+- assertVisible:
+    text: "Grocery ideas"
+    timeout: 3000

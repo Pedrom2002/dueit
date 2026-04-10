@@ -1,0 +1,36 @@
+appId: com.dueit.app
+---
+- launchApp:
+    clearState: true
+
+- assertVisible: "Dueit"
+
+# Tap submit without filling any fields
+- tapOn:
+    id: "auth-submit-button"
+
+# Verify email validation error
+- assertVisible:
+    text: "Invalid email address"
+    timeout: 3000
+
+# Verify password validation error
+- assertVisible:
+    text: "Password is required"
+
+# Verify we stay on the login screen
+- assertNotVisible:
+    id: "tab-today"
+
+# Now fill only email (leave password empty)
+- tapOn:
+    id: "auth-email-input"
+- inputText: "test@example.com"
+
+- tapOn:
+    id: "auth-submit-button"
+
+# Password validation error should still appear
+- assertVisible:
+    text: "Password is required"
+    timeout: 3000

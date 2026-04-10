@@ -1,0 +1,25 @@
+appId: com.dueit.app
+---
+- runFlow: ../auth/login.yaml
+
+# Navigate to create tab
+- tapOn:
+    id: "tab-create"
+
+# Enter a title longer than 200 characters
+- tapOn:
+    id: "create-title-input"
+- inputText: "This is an extremely long task title that exceeds the maximum allowed length of two hundred characters. It keeps going and going to make absolutely sure it crosses the boundary. Adding even more text here to guarantee we are well over the limit now."
+
+- tapOn:
+    id: "create-submit-button"
+
+# Verify max length validation error
+- assertVisible:
+    text: "Title must be under 200 characters"
+    timeout: 3000
+
+# Verify we stay on the create screen
+- assertNotVisible:
+    id: "tab-tasks"
+    timeout: 1000

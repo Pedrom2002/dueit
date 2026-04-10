@@ -1,0 +1,45 @@
+appId: com.dueit.app
+---
+# Onboarding flow — register and complete onboarding steps
+- runFlow: register.yaml
+
+# Step 1: Welcome screen
+- assertVisible:
+    id: "onboarding-screen"
+    timeout: 5000
+
+- tapOn:
+    id: "onboarding-start-button"
+
+# Step 2: Mode selection (couple or individual)
+- assertVisible:
+    id: "onboarding-mode-selection"
+    timeout: 3000
+
+- tapOn:
+    id: "onboarding-mode-couple"
+
+# Step 3: Category selection
+- assertVisible:
+    id: "onboarding-categories"
+    timeout: 3000
+
+# Select a few categories
+- tapOn: "🏠"
+- tapOn: "💰"
+
+- tapOn:
+    id: "onboarding-next-button"
+
+# Step 4: Completion
+- assertVisible:
+    id: "onboarding-complete"
+    timeout: 3000
+
+- tapOn:
+    id: "onboarding-finish-button"
+
+# Verify redirect to pairing screen (couple mode)
+- assertVisible:
+    id: "pairing-screen"
+    timeout: 5000

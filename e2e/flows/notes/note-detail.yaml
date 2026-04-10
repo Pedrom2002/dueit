@@ -1,0 +1,54 @@
+appId: com.dueit.app
+---
+# Note detail — create, edit, pin, and delete a note
+- runFlow: create-note.yaml
+
+# Open the created note
+- tapOn: "Grocery ideas"
+
+- assertVisible:
+    id: "note-detail-screen"
+    timeout: 3000
+
+# Verify content is visible
+- assertVisible: "Buy organic vegetables and fruits for the week"
+
+# Edit the title
+- tapOn:
+    id: "note-title-input"
+- clearText
+- inputText: "Weekly grocery plan"
+
+# Save changes
+- tapOn:
+    id: "note-save-button"
+
+# Verify title updated
+- assertVisible:
+    text: "Weekly grocery plan"
+    timeout: 2000
+
+# Pin the note
+- tapOn:
+    id: "note-pin-button"
+
+# Verify pin indicator
+- assertVisible:
+    id: "note-pinned-indicator"
+    timeout: 2000
+
+# Delete the note via menu
+- tapOn:
+    id: "note-menu-button"
+
+- tapOn:
+    id: "note-delete-option"
+
+# Confirm deletion
+- tapOn:
+    id: "confirm-delete-button"
+
+# Verify return to notes list
+- assertNotVisible:
+    text: "Weekly grocery plan"
+    timeout: 3000

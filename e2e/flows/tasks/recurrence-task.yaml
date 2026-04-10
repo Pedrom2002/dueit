@@ -1,0 +1,49 @@
+appId: com.dueit.app
+---
+# Recurrence — create a recurring task and verify recurrence indicator
+- runFlow: ../auth/login.yaml
+
+- tapOn:
+    id: "tab-create"
+
+- tapOn:
+    id: "create-title-input"
+- inputText: "Take out trash"
+
+# Open recurrence selector
+- scrollUntilVisible:
+    element:
+      id: "create-recurrence-selector"
+    direction: DOWN
+
+- tapOn:
+    id: "create-recurrence-selector"
+
+# Select "Weekly" recurrence
+- tapOn:
+    id: "recurrence-weekly"
+
+# Confirm recurrence
+- tapOn:
+    id: "recurrence-confirm-button"
+
+# Submit task
+- tapOn:
+    id: "create-submit-button"
+
+- assertVisible:
+    id: "tab-tasks"
+    timeout: 3000
+
+# Navigate to tasks and verify recurrence icon on task
+- tapOn:
+    id: "tab-tasks"
+
+- assertVisible: "Take out trash"
+
+# Open task and verify recurrence badge
+- tapOn: "Take out trash"
+
+- assertVisible:
+    id: "task-recurrence-badge"
+    timeout: 3000

@@ -1,0 +1,30 @@
+appId: com.dueit.app
+---
+- runFlow: quick-add.yaml
+
+# Create a second task
+- tapOn:
+    id: "quick-add-input"
+- inputText: "Clean kitchen"
+- tapOn:
+    id: "quick-add-submit"
+- assertVisible: "Clean kitchen"
+
+# Search for specific task
+- tapOn:
+    id: "tasks-search"
+- inputText: "milk"
+
+# Verify only matching task is visible
+- assertVisible: "Buy milk"
+- assertNotVisible:
+    text: "Clean kitchen"
+    timeout: 2000
+
+# Clear search
+- clearText
+- inputText: ""
+
+# Both tasks should be visible again
+- assertVisible: "Buy milk"
+- assertVisible: "Clean kitchen"

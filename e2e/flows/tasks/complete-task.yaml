@@ -1,0 +1,14 @@
+appId: com.dueit.app
+---
+- runFlow: quick-add.yaml
+
+# Swipe right on the task to complete it
+- swipe:
+    id: "task-card"
+    direction: RIGHT
+    duration: 500
+
+# Verify task moves to completed section or shows completion state
+- assertNotVisible:
+    text: "Buy milk"
+    timeout: 3000

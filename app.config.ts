@@ -24,7 +24,7 @@ if (process.env.NODE_ENV === 'production' || process.env.EAS_BUILD === 'true') {
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Dueit',
-  slug: 'dueit-app',
+  slug: 'torg-app',
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',

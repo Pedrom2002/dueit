@@ -125,10 +125,28 @@ describe('registerSchema', () => {
   it('accepts valid registration', () => {
     const result = registerSchema.safeParse({
       email: 'test@example.com',
-      password: 'password123',
+      password: 'tr0ubadour42', // not in common-password set; has letter + digit
       displayName: 'John',
     });
     expect(result.success).toBe(true);
+  });
+
+  it('rejects a password on the common-password blocklist', () => {
+    const result = registerSchema.safeParse({
+      email: 'test@example.com',
+      password: 'password123',
+      displayName: 'John',
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects a password without digits', () => {
+    const result = registerSchema.safeParse({
+      email: 'test@example.com',
+      password: 'lettersonly',
+      displayName: 'John',
+    });
+    expect(result.success).toBe(false);
   });
 
   it('rejects password under 6 chars', () => {

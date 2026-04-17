@@ -1,8 +1,7 @@
-import { doc, getDoc, setDoc, increment, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { createSafeStorage } from '@/src/utils/storage';
 import { logger } from '@/src/utils/logger';
-import { withRetry } from '@/src/utils/withRetry';
 
 const storage = createSafeStorage({ id: 'dueit-xp' });
 
@@ -83,8 +82,10 @@ export function awardTaskXP(
   data.level = calculateLevel(data.totalXP).level;
   saveLocalXP(coupleId, data);
 
-  // Sync to Firestore using atomic increment to prevent race conditions
-  syncXP(coupleId, data, xpGained).catch(() => {});
+  // Canonical XP is written by the `awardXp` Cloud Function when the task
+  // document transitions to status=completed. The local value here is a
+  // short-lived optimistic mirror for the celebration overlay; it is
+  // reconciled with the server value by the onSnapshot in useCoupleXP.
 
   return {
     xpGained,
@@ -108,7 +109,7 @@ export function awardBonusXP(
   data.level = calculateLevel(data.totalXP).level;
   saveLocalXP(coupleId, data);
 
-  syncXP(coupleId, data, xpGained).catch(() => {});
+  // Optimistic only; the Cloud Function rewrites the canonical value.
 
   return {
     xpGained,
@@ -125,34 +126,13 @@ export function getCoupleXP(coupleId: string): XPData & ReturnType<typeof calcul
   return { ...data, ...calculateLevel(data.totalXP) };
 }
 
-async function syncXP(coupleId: string, data: XPData, xpDelta?: number): Promise<void> {
-  if (!db) return;
-  await withRetry(() => {
-    if (xpDelta != null && xpDelta !== 0) {
-      return setDoc(
-        doc(db, 'couples', coupleId, 'meta', 'xp'),
-        { totalXP: increment(xpDelta), level: data.level, updatedAt: serverTimestamp() },
-        { merge: true },
-      );
-    }
-    return setDoc(
-      doc(db, 'couples', coupleId, 'meta', 'xp'),
-      { ...data, updatedAt: serverTimestamp() },
-      { merge: true },
-    );
-  }, 'Sync XP');
-}
-
-/** Revert XP previously awarded (for undo completion). */
+/** Revert XP previously awarded (for undo completion). Local only — the
+ *  Cloud Function that deducts on the server side runs on task re-open. */
 export function revertTaskXP(coupleId: string, xpAmount: number): XPData {
   const data = getLocalXP(coupleId);
   data.totalXP = Math.max(0, data.totalXP - xpAmount);
   data.level = calculateLevel(data.totalXP).level;
   saveLocalXP(coupleId, data);
-
-  // Sync using negative increment for atomicity
-  syncXP(coupleId, data, -xpAmount).catch(() => {});
-
   return data;
 }
 

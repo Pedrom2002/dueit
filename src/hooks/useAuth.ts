@@ -1,10 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { sentry as Sentry } from '@/src/utils/sentry';
 import { auth, db } from '@/src/services/firebase';
 import { useAuthStore } from '@/src/stores/authStore';
 import * as coupleService from '@/src/services/coupleService';
+import { clearKey } from '@/src/services/cryptoService';
+import { clearQueue } from '@/src/utils/offlineMutationQueue';
+import { mmkvPersister } from '@/src/utils/queryPersister';
 import { logger } from '@/src/utils/logger';
 import { trackEvent } from '@/src/utils/analytics';
 import type { User } from '@/src/types';
@@ -18,6 +21,7 @@ const AUTH_TIMEOUT_MS = 10_000;
  */
 export function useAuthStateListener() {
   const { setUser, setCouple, setPartner, setLoading, reset } = useAuthStore();
+  const lastCoupleIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!auth) {
@@ -69,6 +73,7 @@ export function useAuthStateListener() {
           }
 
           setUser(userData);
+          lastCoupleIdRef.current = userData.coupleId ?? null;
           Sentry?.setUser({ id: userData.id, username: userData.displayName });
 
           // Load couple and partner data in parallel if user is paired
@@ -105,6 +110,24 @@ export function useAuthStateListener() {
           });
         }
       } else {
+        // Session ended: wipe derived crypto key + offline mutation queue +
+        // cached React Query client. Covers both user-initiated logout and
+        // server-side revocation.
+        const lastCoupleId = lastCoupleIdRef.current;
+        if (lastCoupleId) {
+          try {
+            clearKey(lastCoupleId);
+          } catch (err) {
+            logger.warn('clearKey on sign-out failed', { error: String(err) });
+          }
+        }
+        try {
+          clearQueue();
+          mmkvPersister.removeClient();
+        } catch (err) {
+          logger.warn('offline caches clear on sign-out failed', { error: String(err) });
+        }
+        lastCoupleIdRef.current = null;
         reset();
         Sentry?.setUser(null);
       }

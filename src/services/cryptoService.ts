@@ -25,11 +25,15 @@ const ALGORITHM = 'aes-256-gcm';
 const IV_BYTES = 12;
 const KEY_BYTES = 32;
 
-// -- Argon2id parameters (OWASP recommended minimum) --
-const ARGON2_ITERATIONS = 4; // time cost (OWASP minimum + 1)
-const ARGON2_MEMORY = 65536; // 64 MiB
-const ARGON2_PARALLELISM = 1;
-const ARGON2_HASH_LENGTH = KEY_BYTES;
+// -- Argon2id parameter sets, keyed by KDF version --
+// Each set is frozen forever: `couple.keyVerifier` was derived with a specific
+// set and must keep verifying. New couples use the newest set (current).
+// To upgrade, add a new entry here, bump CURRENT_KDF_VERSION, and run the
+// migration described in docs/SECURITY.md.
+const ARGON2_PARAMS = {
+  2: { iterations: 4, memory: 65536, parallelism: 1, hashLength: KEY_BYTES }, // 64 MiB
+  3: { iterations: 4, memory: 131072, parallelism: 2, hashLength: KEY_BYTES }, // 128 MiB, p=2
+} as const;
 
 // -- Legacy PBKDF2 parameters (kept for v1 decryption) --
 const PBKDF2_ITERATIONS = 100_000;
@@ -37,14 +41,20 @@ const PBKDF2_DIGEST = 'sha256';
 
 // -- Envelope versions --
 const ENVELOPE_VERSION_LEGACY = 1; // PBKDF2
-const ENVELOPE_VERSION_CURRENT = 2; // Argon2id + pepper
+const ENVELOPE_VERSION_CURRENT = 2; // Argon2id + pepper (unchanged — ciphertexts are
+// key-only; KDF version lives on the couple doc).
 
 const KEY_VERIFIER_PLAINTEXT = '__dueit_key_ok__';
 
 // -- KDF version identifiers (stored on couple doc) --
 export const KDF_VERSION_PBKDF2 = 1;
 export const KDF_VERSION_ARGON2 = 2;
-export type KdfVersion = typeof KDF_VERSION_PBKDF2 | typeof KDF_VERSION_ARGON2;
+export const KDF_VERSION_ARGON2_V3 = 3;
+export const CURRENT_KDF_VERSION = KDF_VERSION_ARGON2_V3;
+export type KdfVersion =
+  | typeof KDF_VERSION_PBKDF2
+  | typeof KDF_VERSION_ARGON2
+  | typeof KDF_VERSION_ARGON2_V3;
 
 // ---------------------------------------------------------------------------
 // Pepper
@@ -96,26 +106,33 @@ export function generateCoupleSalt(): string {
   return Buffer.from(salt).toString('base64');
 }
 
-/**
- * Derives a 256-bit key using Argon2id + pepper.
- *
- * password = inviteCode + pepper (concatenated)
- * salt     = coupleSalt from Firestore
- */
-export async function deriveKey(inviteCode: string, saltBase64: string): Promise<Buffer> {
+async function deriveKeyArgon2(
+  inviteCode: string,
+  saltBase64: string,
+  params: (typeof ARGON2_PARAMS)[keyof typeof ARGON2_PARAMS],
+): Promise<Buffer> {
   const pepper = getPepper();
   const password = inviteCode + pepper;
 
   const result = await argon2(password, saltBase64, {
     mode: 'argon2id',
-    iterations: ARGON2_ITERATIONS,
-    memory: ARGON2_MEMORY,
-    parallelism: ARGON2_PARALLELISM,
-    hashLength: ARGON2_HASH_LENGTH,
+    iterations: params.iterations,
+    memory: params.memory,
+    parallelism: params.parallelism,
+    hashLength: params.hashLength,
   });
-
-  // react-native-argon2 returns { rawHash (hex), encodedHash }
   return Buffer.from(result.rawHash, 'hex');
+}
+
+/**
+ * Derives a 256-bit key using the CURRENT Argon2id parameter set.
+ * Use `deriveKeyForVersion` when you need to match a couple's stored kdfVersion.
+ *
+ * password = inviteCode + pepper
+ * salt     = coupleSalt from Firestore
+ */
+export async function deriveKey(inviteCode: string, saltBase64: string): Promise<Buffer> {
+  return deriveKeyArgon2(inviteCode, saltBase64, ARGON2_PARAMS[KDF_VERSION_ARGON2_V3]);
 }
 
 // ---------------------------------------------------------------------------
@@ -141,18 +158,23 @@ export function deriveKeyLegacy(inviteCode: string, saltBase64: string): Promise
 }
 
 /**
- * Derives a key using the appropriate algorithm based on kdfVersion.
- * Defaults to Argon2id (v2) for new couples.
+ * Derives a key using the algorithm indicated by the couple's kdfVersion.
+ * Must be an exact match — v2 and v3 produce different keys from the same
+ * inputs. New couples are created at CURRENT_KDF_VERSION.
  */
 export async function deriveKeyForVersion(
   inviteCode: string,
   saltBase64: string,
-  kdfVersion: KdfVersion = KDF_VERSION_ARGON2,
+  kdfVersion: KdfVersion = CURRENT_KDF_VERSION,
 ): Promise<Buffer> {
   if (kdfVersion === KDF_VERSION_PBKDF2) {
     return deriveKeyLegacy(inviteCode, saltBase64);
   }
-  return deriveKey(inviteCode, saltBase64);
+  const params = ARGON2_PARAMS[kdfVersion];
+  if (!params) {
+    throw new Error(`Unknown kdfVersion: ${kdfVersion}`);
+  }
+  return deriveKeyArgon2(inviteCode, saltBase64, params);
 }
 
 // ---------------------------------------------------------------------------

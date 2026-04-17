@@ -1,42 +1,17 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { Tabs, useRouter } from 'expo-router';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, Pressable } from 'react-native';
 import { useTheme } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  type SharedValue,
-} from 'react-native-reanimated';
+import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { AnimatedTabIcon } from '@/src/components/AnimatedTabIcon';
 import { CreateTaskSheet } from '@/src/components/CreateTaskSheet';
 import { TaskTemplatePicker } from '@/src/components/TaskTemplatePicker';
 import { useCreateFormStore } from '@/src/stores/createFormStore';
 import { colors, elevation } from '@/src/theme';
 import { hapticLight } from '@/src/utils/haptics';
-
-function CreateTabIcon({
-  size,
-  rotation,
-  scale,
-}: {
-  size: number;
-  rotation: SharedValue<number>;
-  scale: SharedValue<number>;
-}) {
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${rotation.value}deg` }, { scale: scale.value }],
-  }));
-
-  return (
-    <Animated.View style={[styles.createButton, animatedStyle]}>
-      <MaterialCommunityIcons name="plus" size={size} color="#fff" />
-    </Animated.View>
-  );
-}
 
 export default function TabLayout() {
   const theme = useTheme();
@@ -48,6 +23,10 @@ export default function TabLayout() {
 
   const fabRotation = useSharedValue(0);
   const fabScale = useSharedValue(1);
+
+  const fabAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${fabRotation.value}deg` }, { scale: fabScale.value }],
+  }));
 
   const triggerFabAnimation = useCallback(() => {
     fabRotation.value = withSpring(90, { damping: 12, stiffness: 180 }, () => {
@@ -154,26 +133,9 @@ export default function TabLayout() {
           }}
           listeners={{ tabPress: () => hapticLight() }}
         />
-        <Tabs.Screen
-          name="create"
-          options={{
-            title: '',
-            headerShown: false,
-            tabBarAccessibilityLabel: t('tasks.newTask'),
-            tabBarIcon: ({ size }) => (
-              <CreateTabIcon size={size} rotation={fabRotation} scale={fabScale} />
-            ),
-            tabBarLabel: () => null,
-          }}
-          listeners={{
-            tabPress: (e) => {
-              e.preventDefault();
-              hapticLight();
-              triggerFabAnimation();
-              setQuickAddVisible(true);
-            },
-          }}
-        />
+        {/* `create` route still exists for full-form deep-links, but is not
+            rendered as a tab anymore — the FAB below opens QuickAdd instead. */}
+        <Tabs.Screen name="create" options={{ href: null, headerShown: false }} />
         <Tabs.Screen
           name="more"
           options={{
@@ -204,6 +166,30 @@ export default function TabLayout() {
           listeners={{ tabPress: () => hapticLight() }}
         />
       </Tabs>
+
+      {/* Floating Action Button — sits above the tab bar, opens QuickAdd. */}
+      <Animated.View
+        pointerEvents="box-none"
+        style={[styles.fabWrapper, { bottom: tabBarHeight + bottomPadding + 12 }]}
+      >
+        <Pressable
+          onPress={() => {
+            hapticLight();
+            triggerFabAnimation();
+            setQuickAddVisible(true);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t('tasks.newTask')}
+          accessibilityHint={t('accessibility.tapToCreate', {
+            defaultValue: 'Opens the quick add menu',
+          })}
+          style={({ pressed }) => [pressed && { opacity: 0.8 }]}
+        >
+          <Animated.View style={[styles.fab, fabAnimStyle]}>
+            <MaterialCommunityIcons name="plus" size={28} color="#fff" />
+          </Animated.View>
+        </Pressable>
+      </Animated.View>
 
       <CreateTaskSheet
         visible={quickAddVisible}
@@ -236,6 +222,24 @@ export default function TabLayout() {
 }
 
 const styles = StyleSheet.create({
+  fabWrapper: {
+    position: 'absolute',
+    right: 20,
+    alignItems: 'flex-end',
+  },
+  fab: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...elevation.lg,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.3,
+  },
+  // Legacy — retained in case any test snapshots reference it. Remove once
+  // snapshots are regenerated.
   createButton: {
     width: 52,
     height: 52,

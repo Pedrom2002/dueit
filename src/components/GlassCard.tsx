@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, type ViewStyle } from 'react-native';
 import { useTheme } from 'react-native-paper';
-import { spacing, borderRadius, elevation } from '@/src/theme';
+import { spacing, borderRadius, elevation, glass } from '@/src/theme';
 
 interface GlassCardProps {
   children: React.ReactNode;
@@ -11,22 +11,14 @@ interface GlassCardProps {
 /**
  * Premium card with frosted glass appearance.
  * Uses semi-transparent backgrounds + subtle border + soft shadow.
+ * All surface values are theme tokens (src/theme/tokens.ts).
  */
 export function GlassCard({ children, style }: GlassCardProps) {
   const theme = useTheme();
-  const isDark = theme.dark;
+  const t = theme.dark ? glass.dark : glass.light;
 
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: isDark ? 'rgba(30, 41, 59, 0.85)' : 'rgba(255, 255, 255, 0.88)',
-          borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(99, 102, 241, 0.08)',
-        },
-        style,
-      ]}
-    >
+    <View style={[styles.card, { backgroundColor: t.background, borderColor: t.border }, style]}>
       {children}
     </View>
   );

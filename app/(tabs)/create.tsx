@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { View, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import {
   Text,
   TextInput,
@@ -211,10 +211,11 @@ export default function CreateScreen() {
   });
 
   return (
-    <View
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={[styles.screen, { backgroundColor: theme.colors.background, paddingTop: insets.top }]}
     >
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text
           variant="headlineLarge"
           style={{ color: theme.colors.onBackground, marginBottom: spacing.lg }}
@@ -595,7 +596,7 @@ export default function CreateScreen() {
         }}
         onDismiss={() => setEditingSubtask(null)}
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

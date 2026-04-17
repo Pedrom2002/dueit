@@ -89,14 +89,14 @@ function makeFontConfig() {
       fontSize: 14,
       fontWeight: '400' as const,
       letterSpacing: 0.1,
-      lineHeight: 20,
+      lineHeight: 21, // 1.5x — was 20 (1.43x)
     },
     bodySmall: {
       fontFamily: FONT_FAMILY,
       fontSize: 12,
       fontWeight: '400' as const,
       letterSpacing: 0.2,
-      lineHeight: 16,
+      lineHeight: 18, // 1.5x — was 16 (1.33x), fails readability for long copy
     },
     labelLarge: {
       fontFamily: FONT_FAMILY_SEMIBOLD,
@@ -110,7 +110,7 @@ function makeFontConfig() {
       fontSize: 12,
       fontWeight: '500' as const,
       letterSpacing: 0.3,
-      lineHeight: 16,
+      lineHeight: 18, // 1.5x
     },
     labelSmall: {
       fontFamily: FONT_FAMILY_MEDIUM,
@@ -246,3 +246,4 @@ export function getThemes() {
 }
 
 export { colors, getColorByKey } from './colors';
+export { alpha, glass, risk, accentSurface, buttons as buttonTokens } from './tokens';

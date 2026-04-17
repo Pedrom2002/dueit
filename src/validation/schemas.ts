@@ -53,9 +53,65 @@ export const loginSchema = z.object({
   password: z.string().min(1, { message: 'validation.passwordRequired' }).max(128),
 });
 
+/** Top 40 worst passwords — short list, cheap to check, catches the low-
+ * hanging fruit. For a fuller check we could call HaveIBeenPwned's
+ * k-anonymity API on blur, but this stops the dictionary attacks that
+ * kill accounts within minutes of a signup. */
+const COMMON_PASSWORDS = new Set([
+  '12345678',
+  '123456789',
+  '1234567890',
+  'password',
+  'password1',
+  'password123',
+  'qwerty',
+  'qwerty123',
+  'qwertyuiop',
+  'abc123',
+  'abc12345',
+  '1q2w3e4r',
+  '1qaz2wsx',
+  'iloveyou',
+  'admin',
+  'admin123',
+  'welcome',
+  'welcome1',
+  'monkey',
+  'dragon',
+  'letmein',
+  'sunshine',
+  'princess',
+  'football',
+  'baseball',
+  'trustno1',
+  'superman',
+  'batman',
+  '111111',
+  '12121212',
+  '87654321',
+  'zaq12wsx',
+  'pass1234',
+  'changeme',
+  'starwars',
+  'master',
+  '000000',
+  '654321',
+  'passw0rd',
+  'p@ssw0rd',
+]);
+
 export const registerSchema = z.object({
   email: z.string().trim().email({ message: 'validation.invalidEmail' }),
-  password: z.string().min(8, { message: 'validation.passwordMinLength' }).max(128),
+  password: z
+    .string()
+    .min(8, { message: 'validation.passwordMinLength' })
+    .max(128)
+    .refine((pw) => /[a-zA-Z]/.test(pw) && /\d/.test(pw), {
+      message: 'validation.passwordNeedsLetterAndDigit',
+    })
+    .refine((pw) => !COMMON_PASSWORDS.has(pw.toLowerCase()), {
+      message: 'validation.passwordTooCommon',
+    }),
   displayName: z.string().trim().min(1, { message: 'validation.nameRequired' }).max(100),
 });
 

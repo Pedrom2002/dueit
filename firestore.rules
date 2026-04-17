@@ -33,9 +33,14 @@ service cloud.firestore {
         && request.resource.data.inviteCode.size() == 12
         && request.resource.data.keys().hasOnly(['user1Id', 'user2Id', 'inviteCode', 'coupleSalt', 'keyVerifier', 'kdfVersion', 'status', 'createdAt']);
 
+      // `status` and `inviteCode` are the only fields a member may change
+      // after creation. All other structural fields are immutable — a
+      // member cannot flip user2Id or rotate keys to hijack the couple.
       allow update: if request.auth != null
         && isCoupleMember(coupleId)
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['user1Id', 'createdAt']);
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'user1Id', 'user2Id', 'coupleSalt', 'keyVerifier', 'kdfVersion', 'createdAt'
+        ]);
 
       allow delete: if false;
 
@@ -78,6 +83,7 @@ service cloud.firestore {
       }
 
       // ==================== Tasks (subcollection) ====================
+      // Size limits MUST match src/validation/schemas.ts (taskSchema).
       match /tasks/{taskId} {
         allow read: if request.auth != null && isCoupleMember(coupleId);
 
@@ -85,18 +91,18 @@ service cloud.firestore {
           && isCoupleMember(coupleId)
           && request.resource.data.title is string
           && request.resource.data.title.size() >= 1
-          && request.resource.data.title.size() <= 400
+          && request.resource.data.title.size() <= 200
           && request.resource.data.coupleId == coupleId
           && (!('description' in request.resource.data)
               || (request.resource.data.description is string
-                  && request.resource.data.description.size() <= 4000));
+                  && request.resource.data.description.size() <= 2000));
 
         allow update: if request.auth != null
           && isCoupleMember(coupleId)
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['coupleId', 'createdBy', 'createdAt'])
           && (!('description' in request.resource.data)
               || (request.resource.data.description is string
-                  && request.resource.data.description.size() <= 4000));
+                  && request.resource.data.description.size() <= 2000));
 
         allow delete: if request.auth != null && isCoupleMember(coupleId);
 
@@ -109,7 +115,7 @@ service cloud.firestore {
             && request.resource.data.userId == request.auth.uid
             && request.resource.data.text is string
             && request.resource.data.text.size() >= 1
-            && request.resource.data.text.size() <= 4000
+            && request.resource.data.text.size() <= 2000
             && request.resource.data.keys().hasOnly(['userId', 'userName', 'text', 'createdAt']);
 
           allow update: if request.auth != null
@@ -123,6 +129,7 @@ service cloud.firestore {
       }
 
       // ==================== Events (subcollection) ====================
+      // Size limits MUST match src/validation/schemas.ts (eventSchema).
       match /events/{eventId} {
         allow read: if request.auth != null && isCoupleMember(coupleId);
 
@@ -130,22 +137,23 @@ service cloud.firestore {
           && isCoupleMember(coupleId)
           && request.resource.data.title is string
           && request.resource.data.title.size() >= 1
-          && request.resource.data.title.size() <= 400
+          && request.resource.data.title.size() <= 200
           && (!('description' in request.resource.data)
               || (request.resource.data.description is string
-                  && request.resource.data.description.size() <= 4000));
+                  && request.resource.data.description.size() <= 2000));
 
         allow update: if request.auth != null
           && isCoupleMember(coupleId)
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['coupleId', 'createdBy', 'createdAt'])
           && (!('description' in request.resource.data)
               || (request.resource.data.description is string
-                  && request.resource.data.description.size() <= 4000));
+                  && request.resource.data.description.size() <= 2000));
 
         allow delete: if request.auth != null && isCoupleMember(coupleId);
       }
 
       // ==================== Shopping Items (subcollection) ====================
+      // Size limits MUST match src/validation/schemas.ts (shoppingItemSchema).
       match /shoppingItems/{itemId} {
         allow read: if request.auth != null && isCoupleMember(coupleId);
 
@@ -153,17 +161,18 @@ service cloud.firestore {
           && isCoupleMember(coupleId)
           && request.resource.data.name is string
           && request.resource.data.name.size() >= 1
-          && request.resource.data.name.size() <= 400;
+          && request.resource.data.name.size() <= 200;
 
         allow update: if request.auth != null
           && isCoupleMember(coupleId)
           && request.resource.data.name is string
           && request.resource.data.name.size() >= 1
-          && request.resource.data.name.size() <= 400;
+          && request.resource.data.name.size() <= 200;
         allow delete: if request.auth != null && isCoupleMember(coupleId);
       }
 
       // ==================== Notes (subcollection) ====================
+      // Size limits MUST match src/validation/schemas.ts (noteSchema).
       match /notes/{noteId} {
         allow read: if request.auth != null && isCoupleMember(coupleId);
 
@@ -171,7 +180,7 @@ service cloud.firestore {
           && isCoupleMember(coupleId)
           && request.resource.data.title is string
           && request.resource.data.title.size() >= 1
-          && request.resource.data.title.size() <= 400
+          && request.resource.data.title.size() <= 200
           && (!('content' in request.resource.data)
               || (request.resource.data.content is string
                   && request.resource.data.content.size() <= 10000));
@@ -187,20 +196,21 @@ service cloud.firestore {
       }
 
       // ==================== Inventory Items (subcollection) ====================
+      // Size limits MUST match src/validation/inventorySchemas.ts (inventoryItemSchema).
       match /inventoryItems/{itemId} {
         allow read: if request.auth != null && isCoupleMember(coupleId);
 
         allow create: if request.auth != null
           && isCoupleMember(coupleId)
           && request.resource.data.name is string
-          && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 400;
+          && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 200;
 
         allow update: if request.auth != null
           && isCoupleMember(coupleId)
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['coupleId', 'createdBy', 'createdAt'])
           && request.resource.data.name is string
           && request.resource.data.name.size() >= 1
-          && request.resource.data.name.size() <= 400;
+          && request.resource.data.name.size() <= 200;
 
         allow delete: if request.auth != null && isCoupleMember(coupleId);
       }
@@ -259,29 +269,12 @@ service cloud.firestore {
       }
 
       // ==================== Meta (subcollection) ====================
+      // XP and level are written only by the `awardXp` Cloud Function,
+      // which runs with admin privileges and bypasses these rules. Clients
+      // have read-only access so the UI can render progress.
       match /meta/{docId} {
         allow read: if request.auth != null && isCoupleMember(coupleId);
-
-        allow write: if request.auth != null
-          && isCoupleMember(coupleId)
-          && request.resource.data.keys().hasOnly(['totalXP', 'level', 'updatedAt'])
-          && (
-            // New document creation — constrain initial value
-            (resource == null
-                && request.resource.data.totalXP is int
-                && request.resource.data.totalXP >= 0
-                && request.resource.data.totalXP <= 50
-                && request.resource.data.level is int
-                && request.resource.data.level == 1)
-            // Or existing: totalXP can only increase, max +50 per write (single task max)
-            || (resource != null
-                && request.resource.data.totalXP is int
-                && request.resource.data.totalXP > resource.data.totalXP
-                && request.resource.data.totalXP - resource.data.totalXP <= 50
-                && request.resource.data.level is int
-                && request.resource.data.level >= resource.data.level
-                && request.resource.data.level <= resource.data.level + 1)
-          );
+        allow write: if false;
       }
     }
 
@@ -307,7 +300,11 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // ==================== Nudges (rate-limited: 1 per 30s per user) ====================
+    // ==================== Nudges (rate-limited) ====================
+    // Sender-side: 1 per 30s per user, enforced via rateLimits bucket.
+    // Recipient-side: a Cloud Function caps nudges at 10/day/recipient and
+    // respects their quiet hours; we cannot query other users here without
+    // an unbounded get() cost, so the server does the per-recipient cap.
     match /nudges/{nudgeId} {
       allow create: if request.auth != null
         && request.resource.data.fromUserId == request.auth.uid
@@ -315,6 +312,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['coupleId', 'fromUserId', 'toUserId', 'taskId', 'taskTitle', 'status'])
         && request.resource.data.keys().hasOnly(['coupleId', 'fromUserId', 'toUserId', 'taskId', 'taskTitle', 'status', 'createdAt'])
         && request.resource.data.taskTitle is string
+        && request.resource.data.taskTitle.size() >= 1
         && request.resource.data.taskTitle.size() <= 200
         && isCoupleMember(request.resource.data.coupleId)
         && isNotRateLimited('nudge');

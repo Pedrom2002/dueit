@@ -30,10 +30,11 @@ import { formatInviteCode } from '@/src/utils/inviteCode';
 import { GlassCard } from '@/src/components/GlassCard';
 import { useBiometricLock } from '@/src/hooks/useBiometricLock';
 import { exportUserData, deleteAllUserData } from '@/src/services/gdprService';
+import { dissolveCouple } from '@/src/services/coupleLifecycleService';
 import { useCalendarSync } from '@/src/hooks/useCalendarSync';
 import { useTasks } from '@/src/hooks/useTasks';
 import { SwipeableTabView } from '@/src/components/SwipeableTabView';
-import { hapticWarning } from '@/src/utils/haptics';
+import { hapticWarning, hapticLight, hapticSuccess } from '@/src/utils/haptics';
 import { QuietHoursSettings } from '@/src/components/QuietHoursSettings';
 import { colors, spacing, borderRadius, elevation } from '@/src/theme';
 
@@ -50,6 +51,8 @@ export default function AccountScreen() {
   const [showInviteCode, setShowInviteCode] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showDissolveDialog, setShowDissolveDialog] = useState(false);
+  const [isDissolving, setIsDissolving] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -97,6 +100,7 @@ export default function AccountScreen() {
     const currentIndex = modes.indexOf(themeMode ?? 'system');
     const nextMode = modes[(currentIndex + 1) % modes.length];
     setThemeMode(nextMode);
+    hapticLight();
   }, [themeMode, setThemeMode]);
 
   const handleShareCode = useCallback(() => {
@@ -110,6 +114,7 @@ export default function AccountScreen() {
     const newLang = i18n.language === 'pt' ? 'en' : 'pt';
     i18n.changeLanguage(newLang);
     useUIStore.getState().setLanguage(newLang);
+    hapticLight();
   }, [i18n]);
 
   const handleExportData = useCallback(async () => {
@@ -151,6 +156,26 @@ export default function AccountScreen() {
       useToastStore.getState().show(t('calendarSync.permissionDenied'));
     }
   }, [syncAllTasks, tasks, t]);
+
+  const handleDissolveCouple = useCallback(async () => {
+    if (!couple?.id || isDissolving) return;
+    setIsDissolving(true);
+    try {
+      const { purgeAfterDays } = await dissolveCouple(couple.id);
+      setShowDissolveDialog(false);
+      useToastStore.getState().show(
+        t('couple.dissolved', {
+          defaultValue: 'Couple dissolved. Data will be purged in {{days}} days.',
+          days: purgeAfterDays,
+        }),
+      );
+      // Server revoked our refresh token — onAuthStateChanged will sign us out.
+    } catch {
+      useToastStore.getState().show(t('errors.generic'));
+    } finally {
+      setIsDissolving(false);
+    }
+  }, [couple?.id, isDissolving, t]);
 
   const handleLogout = useCallback(async () => {
     hapticWarning();
@@ -333,7 +358,10 @@ export default function AccountScreen() {
                 right={() => (
                   <Switch
                     value={biometricEnabled}
-                    onValueChange={toggleBiometric}
+                    onValueChange={(v) => {
+                      toggleBiometric(v);
+                      hapticSuccess();
+                    }}
                     color={colors.primary}
                   />
                 )}
@@ -370,6 +398,21 @@ export default function AccountScreen() {
 
           <Divider style={{ marginVertical: spacing.md }} />
 
+          {couple?.status === 'active' && (
+            <Button
+              mode="text"
+              onPress={() => setShowDissolveDialog(true)}
+              textColor={colors.error}
+              style={{ marginTop: spacing.md }}
+              loading={isDissolving}
+              disabled={isDissolving}
+              accessibilityLabel={t('couple.dissolveCouple', { defaultValue: 'Dissolve couple' })}
+              accessibilityRole="button"
+            >
+              {t('couple.dissolveCouple', { defaultValue: 'Dissolve couple' })}
+            </Button>
+          )}
+
           <Button
             mode="text"
             onPress={handleLogout}
@@ -403,6 +446,31 @@ export default function AccountScreen() {
                 <Button onPress={() => setShowDeleteDialog(false)}>{t('common.cancel')}</Button>
                 <Button textColor={colors.error} onPress={handleDeleteAccount}>
                   {t('gdpr.deleteConfirmButton')}
+                </Button>
+              </Dialog.Actions>
+            </Dialog>
+
+            <Dialog visible={showDissolveDialog} onDismiss={() => setShowDissolveDialog(false)}>
+              <Dialog.Title>
+                {t('couple.dissolveCouple', { defaultValue: 'Dissolve couple' })}
+              </Dialog.Title>
+              <Dialog.Content>
+                <Paragraph>
+                  {t('couple.dissolveConfirm', {
+                    defaultValue:
+                      'You and your partner will both lose access to this shared space. Your data will be permanently deleted after 30 days. You can export it from Data & Privacy first.',
+                  })}
+                </Paragraph>
+              </Dialog.Content>
+              <Dialog.Actions>
+                <Button onPress={() => setShowDissolveDialog(false)}>{t('common.cancel')}</Button>
+                <Button
+                  textColor={colors.error}
+                  onPress={handleDissolveCouple}
+                  loading={isDissolving}
+                  disabled={isDissolving}
+                >
+                  {t('couple.dissolveConfirmButton', { defaultValue: 'Dissolve couple' })}
                 </Button>
               </Dialog.Actions>
             </Dialog>

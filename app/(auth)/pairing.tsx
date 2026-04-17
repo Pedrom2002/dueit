@@ -1,12 +1,16 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, Share } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, StyleSheet, Share, Pressable } from 'react-native';
 import { Text, Button, TextInput, useTheme, Card, ActivityIndicator } from 'react-native-paper';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
+import * as Clipboard from 'expo-clipboard';
 import { useCouple } from '@/src/hooks/useCouple';
 import { useAuthStore, selectCouple } from '@/src/stores/authStore';
+import { useToastStore } from '@/src/stores/toastStore';
 import { formatInviteCode, cleanInviteCode } from '@/src/utils/inviteCode';
+import { hapticLight, hapticSuccess } from '@/src/utils/haptics';
 import { colors, spacing } from '@/src/theme';
 
 type PairingMode = 'choose' | 'create' | 'join';
@@ -22,6 +26,38 @@ export default function PairingScreen() {
   const [mode, setMode] = useState<PairingMode>('choose');
   const [joinCode, setJoinCode] = useState('');
   const [error, setError] = useState('');
+  const showToast = useToastStore((s) => s.show);
+
+  // Auto-detect an invite code on the clipboard when the user enters `join`
+  // mode — saves the "copy from WhatsApp, switch back, paste manually" dance.
+  useEffect(() => {
+    if (mode !== 'join' || joinCode.length > 0) return;
+    (async () => {
+      try {
+        const hasText = await Clipboard.hasStringAsync();
+        if (!hasText) return;
+        const raw = await Clipboard.getStringAsync();
+        const candidate = cleanInviteCode(raw);
+        if (candidate.length === 12) {
+          setJoinCode(candidate);
+          showToast(t('pairing.codePastedFromClipboard'));
+        }
+      } catch {
+        // Clipboard unavailable on web or blocked by OS — ignore.
+      }
+    })();
+  }, [mode, joinCode.length, showToast, t]);
+
+  const handleCopyCode = async () => {
+    if (!couple?.inviteCode) return;
+    try {
+      await Clipboard.setStringAsync(couple.inviteCode);
+      hapticSuccess();
+      showToast(t('pairing.codeCopied'));
+    } catch {
+      showToast(t('common.error'));
+    }
+  };
 
   const handleCreateSpace = async () => {
     setError('');
@@ -53,8 +89,13 @@ export default function PairingScreen() {
 
   const handleShare = () => {
     if (!couple?.inviteCode) return;
+    // Invite code goes in the URL fragment (after `#`), which browsers do not
+    // send to servers. Keeps codes out of HTTP access logs, proxy logs and
+    // analytics referrers. Landing page at dueit.app/invite reads the
+    // fragment client-side and hands it to the app.
+    const url = `https://dueit.app/invite#${couple.inviteCode}`;
     Share.share({
-      message: `${t('pairing.shareVia')} ${formatInviteCode(couple.inviteCode)}`,
+      message: `${t('pairing.shareVia')} ${formatInviteCode(couple.inviteCode)}\n${url}`,
     });
   };
 
@@ -151,20 +192,34 @@ export default function PairingScreen() {
                 <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
                   {t('pairing.yourCode')}
                 </Text>
-                <Text
-                  variant="headlineMedium"
-                  style={{
-                    color: colors.primary,
-                    marginTop: spacing.md,
-                    letterSpacing: 4,
-                    fontWeight: '700',
-                  }}
-                  accessibilityLabel={t('accessibility.inviteCodeDisplay', {
-                    code: formatInviteCode(couple.inviteCode),
-                  })}
+                <Pressable
+                  onPress={handleCopyCode}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('pairing.copyCode')}
+                  accessibilityHint={t('accessibility.tapToCopy')}
+                  style={styles.codeRow}
                 >
-                  {formatInviteCode(couple.inviteCode)}
-                </Text>
+                  <Text
+                    variant="headlineMedium"
+                    selectable
+                    style={{
+                      color: colors.primary,
+                      letterSpacing: 4,
+                      fontWeight: '700',
+                    }}
+                    accessibilityLabel={t('accessibility.inviteCodeDisplay', {
+                      code: formatInviteCode(couple.inviteCode),
+                    })}
+                  >
+                    {formatInviteCode(couple.inviteCode)}
+                  </Text>
+                  <MaterialCommunityIcons
+                    name="content-copy"
+                    size={20}
+                    color={colors.primary}
+                    style={{ marginLeft: spacing.sm }}
+                  />
+                </Pressable>
                 <Text
                   variant="bodySmall"
                   style={{ color: theme.colors.onSurfaceVariant, marginTop: spacing.md }}
@@ -176,7 +231,10 @@ export default function PairingScreen() {
 
             <Button
               mode="contained"
-              onPress={handleShare}
+              onPress={() => {
+                hapticLight();
+                handleShare();
+              }}
               icon="share-variant"
               style={{ marginTop: spacing.lg }}
               accessibilityRole="button"
@@ -291,5 +349,12 @@ const styles = StyleSheet.create({
   codeCard: {
     borderRadius: 16,
     paddingVertical: spacing.lg,
+  },
+  codeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.md,
+    paddingVertical: spacing.sm,
   },
 });

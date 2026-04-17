@@ -416,6 +416,19 @@ export default function OnboardingScreen() {
       <Animated.View style={[styles.parallaxOrb, styles.orb1, orb1Style]} pointerEvents="none" />
       <Animated.View style={[styles.parallaxOrb, styles.orb2, orb2Style]} pointerEvents="none" />
 
+      {step < 3 && (
+        <Button
+          mode="text"
+          compact
+          onPress={handleFinish}
+          style={styles.skipLink}
+          textColor={theme.colors.onSurfaceVariant}
+          accessibilityLabel={t('pairing.skipForNow')}
+          accessibilityRole="button"
+        >
+          {t('pairing.skipForNow')}
+        </Button>
+      )}
       {renderStepIndicator()}
       <View style={styles.content}>{renderCurrentStep()}</View>
     </View>
@@ -455,6 +468,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.md,
     gap: spacing.sm,
+  },
+  skipLink: {
+    position: 'absolute',
+    top: 8,
+    right: 12,
+    zIndex: 10,
   },
   dot: {
     width: 8,

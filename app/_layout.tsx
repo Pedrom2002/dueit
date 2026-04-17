@@ -34,6 +34,8 @@ import { UndoSnackbar } from '@/src/components/UndoSnackbar';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { CelebrationOverlay } from '@/src/components/CelebrationOverlay';
 import KeyRecoveryModal from '@/src/components/KeyRecoveryModal';
+import { BiometricLockGate } from '@/src/components/BiometricLockGate';
+import { ConsentBanner } from '@/src/components/ConsentBanner';
 import { useCelebrationStore } from '@/src/stores/celebrationStore';
 import { hasKey as hasEncryptionKey } from '@/src/services/cryptoService';
 import '@/src/i18n';
@@ -84,6 +86,25 @@ if (Sentry) {
     tracesSampleRate: 0.2,
     enableAutoSessionTracking: true,
     environment: __DEV__ ? 'development' : 'production',
+    // Scrub PII before events leave the device. The logger already scrubs
+    // context it sees, but React Native's Sentry SDK auto-captures touch
+    // breadcrumbs and some URLs with query params — clean those here.
+    beforeSend: (event: Record<string, unknown>) => {
+      const user = event.user as Record<string, unknown> | undefined;
+      if (user) {
+        delete user.email;
+        delete user.ip_address;
+      }
+      const request = event.request as { url?: string } | undefined;
+      if (request?.url) {
+        request.url = request.url.replace(/[?&](code|token|invite)=[^&]+/gi, '$1=[REDACTED]');
+      }
+      const breadcrumbs = event.breadcrumbs as { category?: string }[] | undefined;
+      if (breadcrumbs) {
+        event.breadcrumbs = breadcrumbs.filter((bc) => bc.category !== 'ui.click');
+      }
+      return event;
+    },
   });
 }
 
@@ -246,66 +267,69 @@ function RootLayout() {
             <QueryProvider>
               <StatusBar style={isDark ? 'light' : 'dark'} animated />
               <OfflineBanner />
-              <AuthGate>
-                <Stack
-                  screenOptions={{
-                    headerShown: false,
-                    contentStyle: { backgroundColor: theme.colors.background },
-                  }}
-                >
-                  <Stack.Screen name="(auth)" />
-                  <Stack.Screen name="(tabs)" />
-                  <Stack.Screen
-                    name="task/[id]"
-                    options={{
-                      ...moreScreenOptions,
-                      ...headerOptions,
-                      presentation: 'card',
+              <BiometricLockGate>
+                <AuthGate>
+                  <Stack
+                    screenOptions={{
+                      headerShown: false,
+                      contentStyle: { backgroundColor: theme.colors.background },
                     }}
-                  />
-                  <Stack.Screen
-                    name="task/new"
-                    options={{
-                      ...moreScreenOptions,
-                      ...headerOptions,
-                      presentation: 'modal',
-                    }}
-                  />
-                  <Stack.Screen
-                    name="ai-wizard"
-                    options={{
-                      ...moreScreenOptions,
-                      ...headerOptions,
-                      presentation: 'card',
-                    }}
-                  />
-                  <Stack.Screen
-                    name="ai-chat"
-                    options={{ ...moreScreenOptions, ...headerOptions }}
-                  />
-                  <Stack.Screen
-                    name="ai-menu"
-                    options={{ ...moreScreenOptions, ...headerOptions }}
-                  />
-                  <Stack.Screen
-                    name="ai-shopping"
-                    options={{ ...moreScreenOptions, ...headerOptions }}
-                  />
-                  <Stack.Screen
-                    name="ai-monthly-insights"
-                    options={{ ...moreScreenOptions, ...headerOptions }}
-                  />
-                  <Stack.Screen
-                    name="ai-quarterly-report"
-                    options={{ ...moreScreenOptions, ...headerOptions }}
-                  />
-                  <Stack.Screen name="more" options={{ headerShown: false }} />
-                </Stack>
-              </AuthGate>
+                  >
+                    <Stack.Screen name="(auth)" />
+                    <Stack.Screen name="(tabs)" />
+                    <Stack.Screen
+                      name="task/[id]"
+                      options={{
+                        ...moreScreenOptions,
+                        ...headerOptions,
+                        presentation: 'card',
+                      }}
+                    />
+                    <Stack.Screen
+                      name="task/new"
+                      options={{
+                        ...moreScreenOptions,
+                        ...headerOptions,
+                        presentation: 'modal',
+                      }}
+                    />
+                    <Stack.Screen
+                      name="ai-wizard"
+                      options={{
+                        ...moreScreenOptions,
+                        ...headerOptions,
+                        presentation: 'card',
+                      }}
+                    />
+                    <Stack.Screen
+                      name="ai-chat"
+                      options={{ ...moreScreenOptions, ...headerOptions }}
+                    />
+                    <Stack.Screen
+                      name="ai-menu"
+                      options={{ ...moreScreenOptions, ...headerOptions }}
+                    />
+                    <Stack.Screen
+                      name="ai-shopping"
+                      options={{ ...moreScreenOptions, ...headerOptions }}
+                    />
+                    <Stack.Screen
+                      name="ai-monthly-insights"
+                      options={{ ...moreScreenOptions, ...headerOptions }}
+                    />
+                    <Stack.Screen
+                      name="ai-quarterly-report"
+                      options={{ ...moreScreenOptions, ...headerOptions }}
+                    />
+                    <Stack.Screen name="more" options={{ headerShown: false }} />
+                  </Stack>
+                </AuthGate>
+              </BiometricLockGate>
               <UndoSnackbar />
               <GlobalSnackbar />
               <KeyRecoveryGate />
               <CelebrationOverlayConnected />
+              <ConsentBanner />
             </QueryProvider>
           </AppErrorBoundary>
         </PaperProvider>

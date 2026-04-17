@@ -416,26 +416,28 @@ describe('useNotifications', () => {
       expect(mockUpdateDoc).not.toHaveBeenCalled();
     });
 
-    it('sets up Android notification channels', async () => {
+    it('sets up Android notification channels (language-versioned ids)', async () => {
       setupPermissionMocks('undetermined', 'granted');
 
       await requestNotificationPermission();
 
+      // Channel ids now include a language suffix so renaming via `t()` takes
+      // effect even though Android refuses to update existing channels.
       expect(mockSetNotificationChannelAsync).toHaveBeenCalledWith(
-        'task-reminders',
-        expect.objectContaining({ name: 'Task Reminders' }),
+        expect.stringMatching(/^task-reminders-/),
+        expect.objectContaining({ name: expect.any(String) }),
       );
       expect(mockSetNotificationChannelAsync).toHaveBeenCalledWith(
-        'partner-activity',
-        expect.objectContaining({ name: 'Partner Activity' }),
+        expect.stringMatching(/^partner-activity-/),
+        expect.objectContaining({ name: expect.any(String) }),
       );
       expect(mockSetNotificationChannelAsync).toHaveBeenCalledWith(
-        'achievements',
-        expect.objectContaining({ name: 'Achievements' }),
+        expect.stringMatching(/^achievements-/),
+        expect.objectContaining({ name: expect.any(String) }),
       );
       expect(mockSetNotificationChannelAsync).toHaveBeenCalledWith(
-        'weekly-summary',
-        expect.objectContaining({ name: 'Weekly Summary' }),
+        expect.stringMatching(/^weekly-summary-/),
+        expect.objectContaining({ name: expect.any(String) }),
       );
     });
 

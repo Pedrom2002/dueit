@@ -4,6 +4,7 @@ import { Text, IconButton, useTheme } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import Animated, { FadeInDown, FadeOutUp, LinearTransition } from 'react-native-reanimated';
+import { useReducedMotion } from '@/src/hooks/useReducedMotion';
 import { useBurnoutDetection } from '@/src/hooks/useBurnoutDetection';
 import {
   isDismissed,
@@ -14,32 +15,27 @@ import {
 } from '@/src/services/burnoutDetectionService';
 import { useAuthStore, selectUser, selectPartner } from '@/src/stores/authStore';
 import { GlassCard } from './GlassCard';
-import { colors, spacing, borderRadius } from '@/src/theme';
+import { colors, spacing, borderRadius, risk as riskTokens } from '@/src/theme';
 
-// ── Empathetic color palette (avoids alarming red for non-critical) ──────
+// ── Empathetic risk theming — built from `risk` tokens in src/theme/tokens.ts
 
-const RISK_THEMES = {
-  moderate: {
-    accent: '#A78BFA', // Purple 400 — gentle attention
-    accentBg: '#A78BFA18', // Very soft purple
-    icon: 'heart-pulse' as const,
-    iconBg: '#A78BFA20',
-  },
-  high: {
-    accent: '#F59E0B', // Amber 500 — warm warning
-    accentBg: '#F59E0B14',
-    icon: 'alert-decagram-outline' as const,
-    iconBg: '#F59E0B20',
-  },
-  critical: {
-    accent: '#EF4444', // Red 500 — urgent
-    accentBg: '#EF444412',
-    icon: 'alert-circle' as const,
-    iconBg: '#EF444420',
-  },
+const RISK_ICONS = {
+  moderate: 'heart-pulse',
+  high: 'alert-decagram-outline',
+  critical: 'alert-circle',
 } as const;
 
-type ActiveRiskLevel = keyof typeof RISK_THEMES;
+type ActiveRiskLevel = 'moderate' | 'high' | 'critical';
+
+function getRiskTheme(level: ActiveRiskLevel, isDark: boolean) {
+  const tokens = riskTokens[level];
+  return {
+    accent: tokens.accent,
+    accentBg: isDark ? tokens.accentBg.dark : tokens.accentBg.light,
+    iconBg: isDark ? tokens.iconBg.dark : tokens.iconBg.light,
+    icon: RISK_ICONS[level] as 'heart-pulse' | 'alert-decagram-outline' | 'alert-circle',
+  };
+}
 
 const SIGNAL_ICONS: Record<string, string> = {
   volume_overload: 'scale-unbalanced',
@@ -153,13 +149,14 @@ function BurnoutAlertInner({
   const partner = useAuthStore(selectPartner);
   const [expanded, setExpanded] = useState(false);
   const [localDismissed, setLocalDismissed] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   if (!user?.id) return null;
   if (myAnalysis.riskLevel === 'low') return null;
   if (myAnalysis.riskLevel !== 'critical' && (isDismissed(user.id) || localDismissed)) return null;
 
   const level = myAnalysis.riskLevel as ActiveRiskLevel;
-  const riskTheme = RISK_THEMES[level];
+  const riskTheme = getRiskTheme(level, theme.dark);
   const isCritical = level === 'critical';
 
   const handleDismiss = () => {
@@ -171,7 +168,7 @@ function BurnoutAlertInner({
 
   return (
     <Animated.View
-      entering={FadeInDown.duration(500).delay(300)}
+      entering={reduceMotion ? undefined : FadeInDown.duration(500).delay(300)}
       exiting={FadeOutUp.duration(300)}
       layout={LinearTransition.duration(300)}
     >
@@ -245,42 +242,32 @@ function BurnoutAlertInner({
           </Text>
 
           {/* Partner risk mini-badge */}
-          {partnerAnalysis && partnerAnalysis.riskLevel !== 'low' && (
-            <View
-              style={[
-                styles.partnerBadge,
-                {
-                  backgroundColor:
-                    RISK_THEMES[partnerAnalysis.riskLevel as ActiveRiskLevel]?.accentBg ??
-                    riskTheme.accentBg,
-                },
-              ]}
-            >
-              <MaterialCommunityIcons
-                name="account-heart-outline"
-                size={13}
-                color={
-                  RISK_THEMES[partnerAnalysis.riskLevel as ActiveRiskLevel]?.accent ??
-                  riskTheme.accent
-                }
-              />
-              <Text
-                variant="labelSmall"
-                style={{
-                  color:
-                    RISK_THEMES[partnerAnalysis.riskLevel as ActiveRiskLevel]?.accent ??
-                    riskTheme.accent,
-                  marginLeft: 4,
-                  fontSize: 11,
-                }}
-              >
-                {t('burnout.partnerRisk', {
-                  name: partner?.displayName ?? t('assignment.partner'),
-                  level: t(`burnout.risk_${partnerAnalysis.riskLevel}` as never),
-                })}
-              </Text>
-            </View>
-          )}
+          {partnerAnalysis &&
+            partnerAnalysis.riskLevel !== 'low' &&
+            (() => {
+              const partnerTheme = getRiskTheme(
+                partnerAnalysis.riskLevel as ActiveRiskLevel,
+                theme.dark,
+              );
+              return (
+                <View style={[styles.partnerBadge, { backgroundColor: partnerTheme.accentBg }]}>
+                  <MaterialCommunityIcons
+                    name="account-heart-outline"
+                    size={13}
+                    color={partnerTheme.accent}
+                  />
+                  <Text
+                    variant="labelSmall"
+                    style={{ color: partnerTheme.accent, marginLeft: 4, fontSize: 11 }}
+                  >
+                    {t('burnout.partnerRisk', {
+                      name: partner?.displayName ?? t('assignment.partner'),
+                      level: t(`burnout.risk_${partnerAnalysis.riskLevel}` as never),
+                    })}
+                  </Text>
+                </View>
+              );
+            })()}
 
           {/* Expand/collapse toggle */}
           <Pressable
@@ -301,7 +288,10 @@ function BurnoutAlertInner({
 
           {/* Expanded details */}
           {expanded && (
-            <Animated.View entering={FadeInDown.duration(250)} style={styles.details}>
+            <Animated.View
+              entering={reduceMotion ? undefined : FadeInDown.duration(250)}
+              style={styles.details}
+            >
               {/* Signals */}
               {myAnalysis.triggeredSignals.length > 0 && (
                 <View style={styles.section}>
@@ -345,15 +335,16 @@ function BurnoutAlertInner({
                     />
                   ))}
 
-                  {/* Conversation starter */}
+                  {/* Conversation starter — token-backed, higher alpha in dark
+                      mode so it remains legible on Slate 900 backgrounds. */}
                   {aiRecommendation.conversationStarter && (
                     <View
                       style={[
                         styles.starterBox,
                         {
                           backgroundColor: theme.dark
-                            ? 'rgba(99, 102, 241, 0.08)'
-                            : 'rgba(99, 102, 241, 0.05)',
+                            ? 'rgba(99, 102, 241, 0.18)'
+                            : 'rgba(99, 102, 241, 0.08)',
                         },
                       ]}
                     >
@@ -483,7 +474,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
     paddingVertical: 1,
     borderRadius: 6,
-    backgroundColor: 'rgba(99, 102, 241, 0.08)',
+    // backgroundColor set inline from risk tokens (theme-aware)
   },
   headerActions: {
     flexDirection: 'row',

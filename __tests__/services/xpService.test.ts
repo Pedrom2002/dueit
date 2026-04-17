@@ -241,17 +241,9 @@ describe('xpService', () => {
       expect(result.oldLevel).toBe(result.newLevel);
     });
 
-    it('syncs to Firestore using increment() for atomic XP update', () => {
+    it('does NOT write XP to Firestore directly (server-authoritative via Cloud Function)', () => {
       awardTaskXP('couple-1', 'none', 0);
-      expect(mockSetDoc).toHaveBeenCalledTimes(1);
-      expect(mockDoc).toHaveBeenCalledWith(mockDb, 'couples', 'couple-1', 'meta', 'xp');
-      // Should use increment(xpDelta) for totalXP instead of the absolute value
-      expect(mockIncrement).toHaveBeenCalledWith(10);
-      expect(mockSetDoc).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ totalXP: { __type: 'increment', operand: 10 }, level: 1 }),
-        { merge: true },
-      );
+      expect(mockSetDoc).not.toHaveBeenCalled();
     });
 
     it('persists XP to local storage', () => {
@@ -311,16 +303,9 @@ describe('xpService', () => {
       expect(result.newTotal).toBe(40);
     });
 
-    it('syncs to Firestore using increment() after bonus XP', () => {
+    it('does NOT write bonus XP to Firestore (server-authoritative)', () => {
       awardBonusXP('couple-1', 'reactionGiven');
-      expect(mockSetDoc).toHaveBeenCalledTimes(1);
-      // Should use increment(2) for reactionGiven bonus
-      expect(mockIncrement).toHaveBeenCalledWith(2);
-      expect(mockSetDoc).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ totalXP: { __type: 'increment', operand: 2 }, level: 1 }),
-        { merge: true },
-      );
+      expect(mockSetDoc).not.toHaveBeenCalled();
     });
 
     it('persists bonus XP to local storage', () => {
@@ -419,61 +404,19 @@ describe('xpService', () => {
     });
   });
 
-  // ─── syncXP (tested via side-effects) ─────────────────────────────
+  // ─── syncXP removed ───────────────────────────────────────────────
+  // XP is now authoritative on the server (see functions/src/triggers/awardXp.ts)
+  // triggered by task status=completed. The client keeps a local optimistic
+  // mirror for the celebration overlay but never writes to Firestore directly.
 
-  describe('syncXP (via awardTaskXP)', () => {
-    let mathRandomSpy: jest.SpyInstance;
-
-    beforeEach(() => {
-      mathRandomSpy = jest.spyOn(Math, 'random').mockReturnValue(0);
+  describe('client never writes XP directly', () => {
+    it('awardTaskXP does not call setDoc', () => {
+      awardTaskXP('couple-1', 'urgent', 7);
+      expect(mockSetDoc).not.toHaveBeenCalled();
     });
 
-    afterEach(() => {
-      mathRandomSpy.mockRestore();
-    });
-
-    it('retries on Firestore failure and succeeds', async () => {
-      mockSetDoc.mockRejectedValueOnce(new Error('transient')).mockResolvedValueOnce(undefined);
-
-      awardTaskXP('couple-1', 'none', 0);
-
-      // First call fails immediately
-      await jest.advanceTimersByTimeAsync(0);
-
-      // After 1s retry delay, second attempt should succeed
-      await jest.advanceTimersByTimeAsync(1000);
-
-      expect(mockSetDoc).toHaveBeenCalledTimes(2);
-      expect(mockLoggerWarn).not.toHaveBeenCalled();
-    });
-
-    it('logs warning after all retries exhausted', async () => {
-      mockSetDoc
-        .mockRejectedValueOnce(new Error('fail1'))
-        .mockRejectedValueOnce(new Error('fail2'))
-        .mockRejectedValueOnce(new Error('fail3'));
-
-      awardTaskXP('couple-1', 'none', 0);
-
-      // Flush the first attempt
-      await jest.advanceTimersByTimeAsync(0);
-      // Retry 1 after 1s
-      await jest.advanceTimersByTimeAsync(1000);
-      // Retry 2 after 2s
-      await jest.advanceTimersByTimeAsync(2000);
-
-      expect(mockSetDoc).toHaveBeenCalledTimes(3);
-      expect(mockLoggerWarn).toHaveBeenCalledWith(
-        'Sync XP failed after 3 attempts',
-        expect.any(Error),
-      );
-    });
-
-    it('does not sync when db is null', async () => {
-      // Need to re-mock firebase with db: null
-      // We test this indirectly: loadXP with db=null returns local data
-      // For syncXP, we verify through loadXP behavior
-      // The main syncXP test with db available is already covered above
+    it('awardBonusXP does not call setDoc', () => {
+      awardBonusXP('couple-1', 'badgeUnlock');
       expect(mockSetDoc).not.toHaveBeenCalled();
     });
   });

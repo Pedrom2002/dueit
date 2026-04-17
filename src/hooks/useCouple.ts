@@ -1,10 +1,26 @@
 import { useEffect } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { getAuth } from 'firebase/auth';
 import { useAuthStore } from '@/src/stores/authStore';
 import { useToastStore } from '@/src/stores/toastStore';
 import { logger } from '@/src/utils/logger';
 import * as coupleService from '@/src/services/coupleService';
+
+/**
+ * Forces the current Firebase Auth user to pick up the latest custom claims,
+ * in particular the `coupleId` claim set by `functions/syncCoupleClaim`.
+ * Storage rules gate on this claim, so the refresh MUST happen after pairing.
+ */
+async function refreshAuthClaims(): Promise<void> {
+  const current = getAuth().currentUser;
+  if (!current) return;
+  try {
+    await current.getIdToken(true);
+  } catch (err) {
+    logger.warn('refreshAuthClaims failed', { error: String(err) });
+  }
+}
 
 /**
  * Manages couple creation and joining via invite codes.
@@ -42,6 +58,7 @@ export function useCouple() {
       const couple = await coupleService.loadCouple(coupleId);
       if (couple) setCouple(couple);
       if (user) setUser({ ...user, coupleId });
+      await refreshAuthClaims();
     },
     onError: (err) => {
       logger.error('createCouple failed', err as Error);
@@ -62,6 +79,7 @@ export function useCouple() {
         if (user) setUser({ ...user, coupleId });
         const partner = await coupleService.loadPartner(coupleId, user!.id);
         if (partner) setPartner(partner);
+        await refreshAuthClaims();
       } catch (err) {
         logger.error('Failed to load couple data after join', err as Error);
         showToast(t('errors.generic'));

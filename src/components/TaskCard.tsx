@@ -108,9 +108,11 @@ export const TaskCard = React.memo(function TaskCard({
 
   useEffect(() => {
     if (index === 0 && !hasSeenSwipeHint && !isCompleted) {
+      // Slower + bigger displacement so the gesture is actually discoverable
+      // (small rigs and fast scrolls made the old 40px/300ms imperceptible).
       translateX.value = withSequence(
-        withDelay(800, withTiming(-40, { duration: 300 })),
-        withTiming(0, { duration: 300 }),
+        withDelay(900, withTiming(-64, { duration: 500 })),
+        withDelay(200, withTiming(0, { duration: 400 })),
       );
       setHasSeenSwipeHint();
     }

@@ -8,6 +8,7 @@ import { useAuthStore, selectUser, selectPartner, selectCouple } from '@/src/sto
 import { useTasks } from '@/src/hooks/useTasks';
 import { useCategories } from '@/src/hooks/useCategories';
 import { LevelBadge } from '@/src/components/LevelBadge';
+import { ResponsiveContainer } from '@/src/components/ResponsiveContainer';
 import { getCoupleXP } from '@/src/services/xpService';
 import { GlassCard } from '@/src/components/GlassCard';
 import { StreakBadge } from '@/src/components/StreakBadge';
@@ -257,7 +258,7 @@ export default function StatsScreen() {
   }
 
   return (
-    <View
+    <ResponsiveContainer
       style={[styles.screen, { backgroundColor: theme.colors.background, paddingTop: insets.top }]}
     >
       <ScrollView contentContainerStyle={styles.content}>
@@ -801,7 +802,7 @@ export default function StatsScreen() {
           </Card.Content>
         </Card>
       </ScrollView>
-    </View>
+    </ResponsiveContainer>
   );
 }
 

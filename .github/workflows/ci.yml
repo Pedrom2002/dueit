@@ -6,8 +6,6 @@ on:
   pull_request:
     branches: [main, master]
   workflow_dispatch:
-  schedule:
-    - cron: '0 4 * * *' # 04:00 UTC nightly — cheap regression signal for E2E
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -143,12 +141,14 @@ jobs:
   e2e:
     name: E2E Tests (Maestro)
     needs: build-check
-    # Runs on push to main + nightly. Pull-requests skip by default; use
-    # workflow_dispatch for manual runs. `continue-on-error: true` because
-    # AVD boots on GitHub-hosted runners remain fragile — the job is a
-    # smoke signal, not a merge gate. Strict correctness is already gated
-    # by Jest + tsc + lint + Expo Export above.
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    # Manual dispatch only. Multiple attempts with different AVD configs
+    # (api 34/x86_64, api 29/x86, cached snapshot pattern) all hang for
+    # >1h30m in the Gradle-build / Maestro-run step on GitHub-hosted
+    # runners. Android emulator on ubuntu-latest is not a workable CI
+    # target for this project. See docs/SECURITY.md and docs/DEPLOY.md
+    # for the production E2E options (Maestro Cloud, iOS Simulator on
+    # macOS runner, Firebase Test Lab with Espresso refactor).
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     continue-on-error: true

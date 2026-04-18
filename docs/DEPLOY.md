@@ -124,6 +124,25 @@ curl -I https://dueit.app/.well-known/apple-app-site-association
 - **Tablet landscape**: `ResponsiveContainer` caps content width to 960px
   so the app no longer stretches. Full two-column layouts (master/detail
   on iPad) are a follow-up.
+- **E2E on GitHub-hosted runners**: `reactivecircus/android-emulator-runner`
+  wedges consistently on `ubuntu-latest` — the AVD boots but the Gradle
+  build + Maestro step runs past the 50-min job timeout without output.
+  Tried API 34 x86_64 then the recommended API 29 x86 + cached snapshot
+  pattern; both hung. E2E is therefore gated behind `workflow_dispatch`
+  in [.github/workflows/ci.yml](../.github/workflows/ci.yml). Real CI
+  options when we want push-gate E2E back:
+
+  | Option | Reliability | Effort | Cost |
+  |---|---|---|---|
+  | **Maestro Cloud** (`maestro cloud` CLI, maestro.mobile.dev) | ⭐⭐⭐⭐⭐ | 1h | ~$0 free tier / ~$79+/mo team |
+  | **macOS runner + iOS Simulator** (Maestro supports iOS) | ⭐⭐⭐⭐ | 2h | 10× minute cost |
+  | **Self-hosted runner** with stable Android emulator | ⭐⭐⭐⭐ | 4h + ongoing | VM cost |
+  | **Firebase Test Lab + Espresso refactor** | ⭐⭐⭐ | weeks | free tier |
+  | Keep current: local `npm run e2e` only | ⭐⭐ | 0 | 0 |
+
+  Recommendation: **Maestro Cloud** on the free tier (100 flows/month
+  is enough for a nightly run) is the cheapest path to a reliable
+  push-gated E2E. Budget: one afternoon of setup.
 
 ## OTA rollback
 

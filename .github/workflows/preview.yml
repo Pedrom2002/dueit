@@ -12,7 +12,12 @@ jobs:
   preview:
     name: EAS Preview Build
     runs-on: ubuntu-latest
-    if: github.event.pull_request.draft == false
+    # Skip bots and fork PRs — neither has access to the EXPO_TOKEN secret,
+    # so the build would fail at `eas login` every time.
+    if: >-
+      github.event.pull_request.draft == false
+      && github.actor != 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - uses: actions/checkout@v4
 

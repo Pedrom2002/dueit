@@ -3,10 +3,11 @@ name: CodeQL Security Analysis
 on:
   push:
     branches: [main, master]
-  pull_request:
-    branches: [main, master]
   schedule:
     - cron: '0 6 * * 1' # Weekly on Monday at 06:00 UTC
+  # PR runs removed: CodeQL requires code scanning to be enabled on the repo,
+  # and Dependabot PRs don't have the right permissions so they fail loudly.
+  # Push-to-main + scheduled run covers the security-value without the noise.
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

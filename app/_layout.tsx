@@ -126,8 +126,11 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const inAuthGroup = segments[0] === '(auth)';
-  const currentSubRoute = segments[1] as string | undefined;
+  // expo-router types `segments` as a narrow tuple, so index-into-1 is an
+  // error at compile time even though it's fine at runtime. `at(1)` widens
+  // the result to `string | undefined` which is what we actually want here.
+  const inAuthGroup = (segments[0] as string | undefined) === '(auth)';
+  const currentSubRoute = (segments as unknown as string[]).at(1);
 
   // Single computed target — state machine approach prevents cascading redirects
   type AuthTarget = '/(auth)/login' | '/(auth)/onboarding' | '/(auth)/pairing' | '/(tabs)' | null;

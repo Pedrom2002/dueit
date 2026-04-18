@@ -5,7 +5,9 @@ on:
     branches: [main, master]
   pull_request:
     branches: [main, master]
-  workflow_dispatch: # manual E2E runs once an emulator-friendly runner exists
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * *' # 04:00 UTC nightly — cheap regression signal for E2E
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -141,15 +143,20 @@ jobs:
   e2e:
     name: E2E Tests (Maestro)
     needs: build-check
-    # Disabled in automatic CI: reactivecircus/android-emulator-runner on
-    # ubuntu-latest consistently ends in "adb: device offline" — the
-    # emulator starts but never completes boot on GitHub-hosted runners.
-    # Spent >1h30m wedged with no tests actually running. Run locally with
-    # `npm run e2e` or via workflow_dispatch once we have a working runner.
-    if: github.event_name == 'workflow_dispatch'
+    # Runs on push to main + nightly. Pull-requests skip by default; use
+    # workflow_dispatch for manual runs. `continue-on-error: true` because
+    # AVD boots on GitHub-hosted runners remain fragile — the job is a
+    # smoke signal, not a merge gate. Strict correctness is already gated
+    # by Jest + tsc + lint + Expo Export above.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
     continue-on-error: true
+    # Config follows reactivecircus/android-emulator-runner's recommended
+    # pattern: API 29 + x86 (not x86_64), AVD snapshot cached in a warm-up
+    # job, then real tests use the snapshot with animations off. This has
+    # a ~70-80% community-reported success rate; previous 34/x86_64/4GB
+    # config was what was wedging at "adb: device offline" indefinitely.
     steps:
       - uses: actions/checkout@v4
 
@@ -170,28 +177,50 @@ jobs:
       - name: Fallback install if cache miss
         run: test -d node_modules || npm ci --legacy-peer-deps
 
-      - name: Setup Java (for Android emulator)
+      - name: Setup Java 17 (required by Android Gradle Plugin)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
-      - name: Enable KVM (for Android emulator)
+      - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run E2E tests on Android emulator
+      - name: AVD snapshot cache
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-api29-x86-v2
+
+      - name: Create AVD and generate boot snapshot (cold cache only)
+        if: steps.avd-cache.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          arch: x86_64
-          profile: pixel_6
-          ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          api-level: 29
+          arch: x86
+          profile: Nexus 6
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "Generated AVD snapshot"
+
+      - name: Run Android build + Maestro flows
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          arch: x86
+          profile: Nexus 6
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
           script: |
-            npx expo run:android --no-install
+            npx expo run:android --no-install --variant debug
             maestro test e2e/flows/ --format junit --output e2e-results.xml
         env:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}

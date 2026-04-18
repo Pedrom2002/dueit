@@ -10,7 +10,7 @@ import { useAuthStore } from '@/src/stores/authStore';
 import { useRouter } from 'expo-router';
 import { logger } from '@/src/utils/logger';
 import { createSafeStorage } from '@/src/utils/storage';
-import type { EventSubscription } from 'expo-modules-core';
+import type { EventSubscription } from 'expo-notifications';
 
 function tt(key: string, fallback: string): string {
   try {

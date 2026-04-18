@@ -26,7 +26,7 @@
     "@gorhom/bottom-sheet": "^5.2.8",
     "@hookform/resolvers": "^5.2.2",
     "@react-native-community/datetimepicker": "8.6.0",
-    "@react-native-community/netinfo": "11.5.2",
+    "@react-native-community/netinfo": "12.0.1",
     "@react-navigation/native": "^7.1.28",
     "@sentry/react-native": "~7.11.0",
     "@shopify/flash-list": "2.0.2",

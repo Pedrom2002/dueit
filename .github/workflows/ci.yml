@@ -5,6 +5,7 @@ on:
     branches: [main, master]
   pull_request:
     branches: [main, master]
+  workflow_dispatch: # manual E2E runs once an emulator-friendly runner exists
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -140,17 +141,14 @@ jobs:
   e2e:
     name: E2E Tests (Maestro)
     needs: build-check
-    if: github.event_name == 'push'
+    # Disabled in automatic CI: reactivecircus/android-emulator-runner on
+    # ubuntu-latest consistently ends in "adb: device offline" — the
+    # emulator starts but never completes boot on GitHub-hosted runners.
+    # Spent >1h30m wedged with no tests actually running. Run locally with
+    # `npm run e2e` or via workflow_dispatch once we have a working runner.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    # Hard cap: Android build (10-15min) + emulator boot (3-5min) + 37 flows
-    # (~20min realistic) should fit well under 45min. Hang beyond that means
-    # something is wedged and the job should be killed so we don't burn
-    # runner minutes for nothing.
     timeout-minutes: 45
-    # E2E stability in CI is flaky (emulator boot, graphics stack). Treat as
-    # a signal, not a gate — failure is visible in the run UI but doesn't
-    # block merges. Main-branch green/red is tracked via Jest + type-check +
-    # Expo export (which are strict).
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4

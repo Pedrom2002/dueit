@@ -139,31 +139,18 @@ jobs:
           retention-days: 90
 
   e2e:
-    name: E2E Tests (Maestro)
+    name: E2E Tests (Maestro Cloud)
     needs: build-check
-    # Manual dispatch only. Multiple attempts with different AVD configs
-    # (api 34/x86_64, api 29/x86, cached snapshot pattern) all hang for
-    # >1h30m in the Gradle-build / Maestro-run step on GitHub-hosted
-    # runners. Android emulator on ubuntu-latest is not a workable CI
-    # target for this project. See docs/SECURITY.md and docs/DEPLOY.md
-    # for the production E2E options (Maestro Cloud, iOS Simulator on
-    # macOS runner, Firebase Test Lab with Espresso refactor).
-    if: github.event_name == 'workflow_dispatch'
+    # Runs on push to main and manual dispatch. PRs skip to save cloud
+    # minutes — flakiness tax is low enough to gate on merges.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 40
+    # Treat as signal not gate: cloud flakiness shouldn't block main.
+    # Correctness still enforced by Jest + tsc + lint + Expo Export.
     continue-on-error: true
-    # Config follows reactivecircus/android-emulator-runner's recommended
-    # pattern: API 29 + x86 (not x86_64), AVD snapshot cached in a warm-up
-    # job, then real tests use the snapshot with animations off. This has
-    # a ~70-80% community-reported success rate; previous 34/x86_64/4GB
-    # config was what was wedging at "adb: device offline" indefinitely.
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install Maestro CLI
-        run: |
-          curl -Ls "https://get.maestro.mobile.dev" | bash
-          echo "$HOME/.maestro/bin" >> $GITHUB_PATH
 
       - uses: actions/setup-node@v4
         with:
@@ -177,51 +164,21 @@ jobs:
       - name: Fallback install if cache miss
         run: test -d node_modules || npm ci --legacy-peer-deps
 
-      - name: Setup Java 17 (required by Android Gradle Plugin)
+      - name: Setup Java 17 (Android Gradle Plugin)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
-      - name: Enable KVM
+      - name: Install Maestro CLI
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> $GITHUB_PATH
 
-      - name: AVD snapshot cache
-        uses: actions/cache@v4
-        id: avd-cache
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-api29-x86-v2
-
-      - name: Create AVD and generate boot snapshot (cold cache only)
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 29
-          arch: x86
-          profile: Nexus 6
-          force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: false
-          script: echo "Generated AVD snapshot"
-
-      - name: Run Android build + Maestro flows
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 29
-          arch: x86
-          profile: Nexus 6
-          force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: true
-          script: |
-            npx expo run:android --no-install --variant debug
-            maestro test e2e/flows/ --format junit --output e2e-results.xml
+      - name: Build Android debug APK
+        run: |
+          npx expo prebuild --platform android --no-install --clean
+          cd android && ./gradlew assembleDebug --no-daemon
         env:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
           FIREBASE_AUTH_DOMAIN: ${{ secrets.FIREBASE_AUTH_DOMAIN }}
@@ -230,10 +187,18 @@ jobs:
           FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
           FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
 
-      - name: Upload E2E results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-results
-          path: e2e-results.xml
-          retention-days: 14
+      - name: Run Maestro flows on Maestro Cloud (real devices)
+        run: |
+          APK=$(find android/app/build/outputs/apk/debug -name "*.apk" | head -1)
+          if [ -z "$APK" ]; then
+            echo "ERROR: No APK produced by Gradle"
+            ls -R android/app/build/outputs/apk/ || true
+            exit 1
+          fi
+          echo "Uploading $APK to Maestro Cloud"
+          maestro cloud \
+            --api-key "$MAESTRO_CLOUD_API_KEY" \
+            "$APK" \
+            e2e/flows/
+        env:
+          MAESTRO_CLOUD_API_KEY: ${{ secrets.MAESTRO_CLOUD_API_KEY }}

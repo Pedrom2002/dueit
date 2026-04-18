@@ -175,10 +175,41 @@ jobs:
           curl -Ls "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> $GITHUB_PATH
 
-      - name: Build Android debug APK
+      - name: Expo prebuild
+        run: npx expo prebuild --platform android --no-install --clean
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_AUTH_DOMAIN: ${{ secrets.FIREBASE_AUTH_DOMAIN }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+
+      # Caches Gradle user-home (distribution + dep cache) and the project's
+      # Gradle files. First cold run downloads ~200MB; subsequent runs are
+      # seconds. Also retries the distribution download, which is where the
+      # previous run hit a 504 from the Gradle CDN's GitHub mirror.
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+          gradle-home-cache-cleanup: true
+
+      - name: Build Android debug APK (with retry on network flakiness)
+        working-directory: android
         run: |
-          npx expo prebuild --platform android --no-install --clean
-          cd android && ./gradlew assembleDebug --no-daemon
+          for attempt in 1 2 3; do
+            echo "::group::Gradle attempt $attempt"
+            if ./gradlew assembleDebug --no-daemon --stacktrace; then
+              echo "::endgroup::"
+              exit 0
+            fi
+            echo "::endgroup::"
+            echo "Attempt $attempt failed — waiting 30s before retry"
+            sleep 30
+          done
+          echo "All 3 Gradle attempts failed"
+          exit 1
         env:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
           FIREBASE_AUTH_DOMAIN: ${{ secrets.FIREBASE_AUTH_DOMAIN }}

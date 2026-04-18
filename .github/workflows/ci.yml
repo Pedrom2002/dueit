@@ -145,7 +145,11 @@ jobs:
     # minutes — flakiness tax is low enough to gate on merges.
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # Cold Gradle build of an Expo RN project with ~30 native modules takes
+    # 30-45 min of Kotlin/Java compilation before cache kicks in. Warm
+    # runs with the gradle/actions cache should drop to ~10 min. 75 min
+    # is the safety bound.
+    timeout-minutes: 75
     # Treat as signal not gate: cloud flakiness shouldn't block main.
     # Correctness still enforced by Jest + tsc + lint + Expo Export.
     continue-on-error: true
@@ -200,7 +204,17 @@ jobs:
         run: |
           for attempt in 1 2 3; do
             echo "::group::Gradle attempt $attempt"
-            if ./gradlew assembleDebug --no-daemon --stacktrace; then
+            # --parallel + --build-cache + --configuration-cache shave
+            # significant time off cold builds; --no-daemon is required
+            # on CI because the runner is destroyed after each job so the
+            # daemon never gets reused. GRADLE_OPTS bumps heap so Kotlin
+            # compile doesn't OOM on the 7GB ubuntu-latest runner.
+            export GRADLE_OPTS="-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g"
+            if ./gradlew assembleDebug \
+                --no-daemon \
+                --parallel \
+                --build-cache \
+                --stacktrace; then
               echo "::endgroup::"
               exit 0
             fi

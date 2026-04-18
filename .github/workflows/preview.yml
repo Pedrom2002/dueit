@@ -37,7 +37,7 @@ jobs:
         run: eas build --platform android --profile preview --non-interactive --no-wait
 
       - name: Comment PR with build info
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             github.rest.issues.createComment({

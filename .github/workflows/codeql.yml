@@ -1,13 +1,11 @@
 name: CodeQL Security Analysis
 
 on:
-  push:
-    branches: [main, master]
-  schedule:
-    - cron: '0 6 * * 1' # Weekly on Monday at 06:00 UTC
-  # PR runs removed: CodeQL requires code scanning to be enabled on the repo,
-  # and Dependabot PRs don't have the right permissions so they fail loudly.
-  # Push-to-main + scheduled run covers the security-value without the noise.
+  # Gated behind manual dispatch until "Code scanning" is enabled in the
+  # repository's Settings → Code security. Without it, the SARIF upload
+  # step fails every run with "Code scanning is not enabled for this
+  # repository". Switch back to push/schedule once the feature is on.
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
